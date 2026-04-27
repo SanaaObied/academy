@@ -1,0 +1,185 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/academy_api.dart';
+import '../models/models.dart';
+
+class AcademyController extends ChangeNotifier {
+  AcademyController({required AcademyApi api}) : _api = api;
+
+  static const String _userIdKey = 'academy.userId';
+  static const String _userNameKey = 'academy.userName';
+  static const String _userEmailKey = 'academy.userEmail';
+  static const String _learningHoursKey = 'academy.learningHours';
+  static const String _completedCoursesKey = 'academy.completedCourses';
+  static const String _enrolledCourseIdsKey = 'academy.enrolledCourseIds';
+  static const String _downloadedCourseIdsKey = 'academy.downloadedCourseIds';
+
+  final AcademyApi _api;
+
+  UserProfile? user;
+  bool isLoading = false;
+  String? errorMessage;
+
+  List<Course> courses = <Course>[];
+  List<ScheduleItem> schedule = <ScheduleItem>[];
+
+  final Set<String> _enrolledCourseIds = <String>{};
+  final Set<String> _downloadedCourseIds = <String>{};
+
+  bool get isAuthenticated => user != null;
+  int get enrolledCount => _enrolledCourseIds.length;
+  int get downloadedCount => _downloadedCourseIds.length;
+
+  bool isEnrolled(String courseId) => _enrolledCourseIds.contains(courseId);
+  bool isDownloaded(String courseId) => _downloadedCourseIds.contains(courseId);
+
+  Future<void> restoreSession() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+    _enrolledCourseIds
+      ..clear()
+      ..addAll(prefs.getStringList(_enrolledCourseIdsKey) ?? <String>[]);
+    _downloadedCourseIds
+      ..clear()
+      ..addAll(prefs.getStringList(_downloadedCourseIdsKey) ?? <String>[]);
+
+    final String? email = prefs.getString(_userEmailKey);
+    if (email == null || email.isEmpty) {
+      notifyListeners();
+      return;
+    }
+
+    user = UserProfile(
+      id: prefs.getString(_userIdKey) ?? 'u-01',
+      name: prefs.getString(_userNameKey) ?? 'Student Demo',
+      email: email,
+      learningHours: prefs.getInt(_learningHoursKey) ?? 120,
+      completedCourses: prefs.getInt(_completedCoursesKey) ?? 6,
+    );
+
+    await _loadDashboard();
+    await _persistState();
+  }
+
+  Future<void> login(String email, String password) async {
+    _setLoading(true);
+    try {
+      errorMessage = null;
+      user = await _api.login(email: email, password: password);
+      await _loadDashboard();
+      await _persistState();
+    } catch (error) {
+      errorMessage = error.toString().replaceFirst('Exception: ', '');
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> refreshData() async {
+    if (!isAuthenticated) {
+      return;
+    }
+    _setLoading(true);
+    try {
+      errorMessage = null;
+      await _loadDashboard();
+    } catch (error) {
+      errorMessage = error.toString().replaceFirst('Exception: ', '');
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> _loadDashboard() async {
+    final List<dynamic> result = await Future.wait<dynamic>(<Future<dynamic>>[
+      _api.fetchCourses(),
+      _api.fetchSchedule(),
+    ]);
+
+    courses = result[0] as List<Course>;
+    schedule = result[1] as List<ScheduleItem>;
+
+    if (_enrolledCourseIds.isEmpty && courses.isNotEmpty) {
+      _enrolledCourseIds.add(courses.first.id);
+    }
+
+    notifyListeners();
+  }
+
+  void toggleEnrollment(String courseId) {
+    if (_enrolledCourseIds.contains(courseId)) {
+      _enrolledCourseIds.remove(courseId);
+      _downloadedCourseIds.remove(courseId);
+    } else {
+      _enrolledCourseIds.add(courseId);
+    }
+    notifyListeners();
+    unawaited(_persistState());
+  }
+
+  void toggleDownload(String courseId) {
+    if (!_enrolledCourseIds.contains(courseId)) {
+      return;
+    }
+
+    if (_downloadedCourseIds.contains(courseId)) {
+      _downloadedCourseIds.remove(courseId);
+    } else {
+      _downloadedCourseIds.add(courseId);
+    }
+    notifyListeners();
+    unawaited(_persistState());
+  }
+
+  void logout() {
+    user = null;
+    courses = <Course>[];
+    schedule = <ScheduleItem>[];
+    _enrolledCourseIds.clear();
+    _downloadedCourseIds.clear();
+    errorMessage = null;
+    notifyListeners();
+    unawaited(_clearPersistedState());
+  }
+
+  void _setLoading(bool value) {
+    isLoading = value;
+    notifyListeners();
+  }
+
+  Future<void> _persistState() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (user == null) {
+      return;
+    }
+
+    await prefs.setString(_userIdKey, user!.id);
+    await prefs.setString(_userNameKey, user!.name);
+    await prefs.setString(_userEmailKey, user!.email);
+    await prefs.setInt(_learningHoursKey, user!.learningHours);
+    await prefs.setInt(_completedCoursesKey, user!.completedCourses);
+    await prefs.setStringList(
+      _enrolledCourseIdsKey,
+      _enrolledCourseIds.toList(growable: false),
+    );
+    await prefs.setStringList(
+      _downloadedCourseIdsKey,
+      _downloadedCourseIds.toList(growable: false),
+    );
+  }
+
+  Future<void> _clearPersistedState() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_userIdKey);
+    await prefs.remove(_userNameKey);
+    await prefs.remove(_userEmailKey);
+    await prefs.remove(_learningHoursKey);
+    await prefs.remove(_completedCoursesKey);
+    await prefs.remove(_enrolledCourseIdsKey);
+    await prefs.remove(_downloadedCourseIdsKey);
+  }
+}
+

@@ -1,0 +1,153 @@
+import 'package:flutter/material.dart';
+
+import 'data/academy_api.dart';
+import 'data/mock_academy_api.dart';
+import 'data/remote_academy_api.dart';
+import 'state/academy_controller.dart';
+import 'ui/home_screen.dart';
+import 'ui/login_screen.dart';
+
+class AcademyApp extends StatefulWidget {
+  const AcademyApp({super.key});
+
+  @override
+  State<AcademyApp> createState() => _AcademyAppState();
+}
+
+class _AcademyAppState extends State<AcademyApp> {
+  late final AcademyController _controller;
+  bool _isReady = false;
+  static const String _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const Duration _minimumSplashDuration = Duration(milliseconds: 1500);
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AcademyController(api: _createApi());
+    _bootstrap();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _bootstrap() async {
+    await Future.wait(<Future<void>>[
+      _controller.restoreSession(),
+      Future<void>.delayed(_minimumSplashDuration),
+    ]);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _isReady = true;
+    });
+  }
+
+  AcademyApi _createApi() {
+    if (_apiBaseUrl.trim().isEmpty) {
+      return MockAcademyApi();
+    }
+    return RemoteAcademyApi(baseUrl: _apiBaseUrl.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
+      useMaterial3: true,
+    );
+
+    if (!_isReady) {
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Academy',
+        theme: theme,
+        home: const _StartupSplashScreen(),
+      );
+    }
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (BuildContext context, Widget? child) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Academy',
+          theme: theme,
+          home: _controller.isAuthenticated
+              ? HomeScreen(controller: _controller)
+              : LoginScreen(controller: _controller),
+        );
+      },
+    );
+  }
+}
+
+class _StartupSplashScreen extends StatelessWidget {
+  const _StartupSplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle titleStyle = Theme.of(context).textTheme.displaySmall?.copyWith(
+          color: const Color(0xFF2F3136),
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.8,
+        ) ??
+        const TextStyle(
+          fontSize: 52,
+          color: Color(0xFF2F3136),
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.8,
+        );
+
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[
+              Color(0xFFF2E5CC),
+              Color(0xFFD7E9DA),
+              Color(0xFFEBCFE7),
+              Color(0xFFD3D3F8),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Container(
+                  width: 220,
+                  height: 220,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    shape: BoxShape.circle,
+                    boxShadow: const <BoxShadow>[
+                      BoxShadow(
+                        color: Color(0x1F000000),
+                        blurRadius: 18,
+                        offset: Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.school_rounded,
+                    size: 100,
+                    color: Color(0xFF5B43E8),
+                  ),
+                ),
+                const SizedBox(height: 52),
+                Text('Academy', style: titleStyle),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
