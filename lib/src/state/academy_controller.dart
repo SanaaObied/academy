@@ -16,6 +16,8 @@ class AcademyController extends ChangeNotifier {
   static const String _completedCoursesKey = 'academy.completedCourses';
   static const String _enrolledCourseIdsKey = 'academy.enrolledCourseIds';
   static const String _downloadedCourseIdsKey = 'academy.downloadedCourseIds';
+  static const String _wishlistedCourseIdsKey = 'academy.wishlistedCourseIds';
+  static const String _completedLessonIdsKey = 'academy.completedLessonIds';
 
   final AcademyApi _api;
 
@@ -24,10 +26,13 @@ class AcademyController extends ChangeNotifier {
   String? errorMessage;
 
   List<Course> courses = <Course>[];
+  List<Bundle> bundles = <Bundle>[];
   List<ScheduleItem> schedule = <ScheduleItem>[];
 
   final Set<String> _enrolledCourseIds = <String>{};
   final Set<String> _downloadedCourseIds = <String>{};
+  final Set<String> _wishlistedCourseIds = <String>{};
+  final Set<String> _completedLessonIds = <String>{};
 
   bool get isAuthenticated => user != null;
   int get enrolledCount => _enrolledCourseIds.length;
@@ -35,6 +40,7 @@ class AcademyController extends ChangeNotifier {
 
   bool isEnrolled(String courseId) => _enrolledCourseIds.contains(courseId);
   bool isDownloaded(String courseId) => _downloadedCourseIds.contains(courseId);
+  bool isWishlisted(String courseId) => _wishlistedCourseIds.contains(courseId);
 
   Future<void> restoreSession() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -45,6 +51,12 @@ class AcademyController extends ChangeNotifier {
     _downloadedCourseIds
       ..clear()
       ..addAll(prefs.getStringList(_downloadedCourseIdsKey) ?? <String>[]);
+    _wishlistedCourseIds
+      ..clear()
+      ..addAll(prefs.getStringList(_wishlistedCourseIdsKey) ?? <String>[]);
+    _completedLessonIds
+      ..clear()
+      ..addAll(prefs.getStringList(_completedLessonIdsKey) ?? <String>[]);
 
     final String? email = prefs.getString(_userEmailKey);
     if (email == null || email.isEmpty) {
@@ -96,11 +108,13 @@ class AcademyController extends ChangeNotifier {
   Future<void> _loadDashboard() async {
     final List<dynamic> result = await Future.wait<dynamic>(<Future<dynamic>>[
       _api.fetchCourses(),
+      _api.fetchBundles(),
       _api.fetchSchedule(),
     ]);
 
     courses = result[0] as List<Course>;
-    schedule = result[1] as List<ScheduleItem>;
+    bundles = result[1] as List<Bundle>;
+    schedule = result[2] as List<ScheduleItem>;
 
     if (_enrolledCourseIds.isEmpty && courses.isNotEmpty) {
       _enrolledCourseIds.add(courses.first.id);
@@ -134,12 +148,51 @@ class AcademyController extends ChangeNotifier {
     unawaited(_persistState());
   }
 
+  void toggleWishlist(String courseId) {
+    if (_wishlistedCourseIds.contains(courseId)) {
+      _wishlistedCourseIds.remove(courseId);
+    } else {
+      _wishlistedCourseIds.add(courseId);
+    }
+    notifyListeners();
+    unawaited(_persistState());
+  }
+
+  bool isLessonCompleted(String lessonId) =>
+      _completedLessonIds.contains(lessonId);
+
+  void toggleLessonCompleted(String lessonId) {
+    if (_completedLessonIds.contains(lessonId)) {
+      _completedLessonIds.remove(lessonId);
+    } else {
+      _completedLessonIds.add(lessonId);
+    }
+    notifyListeners();
+    unawaited(_persistState());
+  }
+
+  int completedLessonsFor(Course course) {
+    return course.lessons
+        .where((Lesson lesson) => isLessonCompleted(lesson.id))
+        .length;
+  }
+
+  double progressFor(Course course) {
+    if (course.lessons.isEmpty) {
+      return 0;
+    }
+    return completedLessonsFor(course) / course.lessons.length;
+  }
+
   void logout() {
     user = null;
     courses = <Course>[];
+    bundles = <Bundle>[];
     schedule = <ScheduleItem>[];
     _enrolledCourseIds.clear();
     _downloadedCourseIds.clear();
+    _wishlistedCourseIds.clear();
+    _completedLessonIds.clear();
     errorMessage = null;
     notifyListeners();
     unawaited(_clearPersistedState());
@@ -169,6 +222,14 @@ class AcademyController extends ChangeNotifier {
       _downloadedCourseIdsKey,
       _downloadedCourseIds.toList(growable: false),
     );
+    await prefs.setStringList(
+      _wishlistedCourseIdsKey,
+      _wishlistedCourseIds.toList(growable: false),
+    );
+    await prefs.setStringList(
+      _completedLessonIdsKey,
+      _completedLessonIds.toList(growable: false),
+    );
   }
 
   Future<void> _clearPersistedState() async {
@@ -180,6 +241,7 @@ class AcademyController extends ChangeNotifier {
     await prefs.remove(_completedCoursesKey);
     await prefs.remove(_enrolledCourseIdsKey);
     await prefs.remove(_downloadedCourseIdsKey);
+    await prefs.remove(_wishlistedCourseIdsKey);
+    await prefs.remove(_completedLessonIdsKey);
   }
 }
-

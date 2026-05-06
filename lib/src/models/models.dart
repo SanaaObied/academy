@@ -1,8 +1,27 @@
 class Lesson {
-  const Lesson({required this.title, required this.durationMinutes});
+  const Lesson({
+    required this.id,
+    required this.title,
+    required this.durationMinutes,
+  });
 
+  final String id;
   final String title;
   final int durationMinutes;
+}
+
+class CourseSection {
+  const CourseSection({
+    required this.id,
+    required this.title,
+    required this.durationLabel,
+    required this.lessons,
+  });
+
+  final String id;
+  final String title;
+  final String durationLabel;
+  final List<Lesson> lessons;
 }
 
 class Course {
@@ -15,6 +34,11 @@ class Course {
     required this.lessons,
     required this.rating,
     required this.progress,
+    this.imageUrl,
+    this.price,
+    this.sections = const <CourseSection>[],
+    this.liveClassAt,
+    this.liveClassUrl,
   });
 
   final String id;
@@ -25,6 +49,25 @@ class Course {
   final List<Lesson> lessons;
   final double rating;
   final double progress;
+  final String? imageUrl;
+  final String? price;
+  final List<CourseSection> sections;
+  final DateTime? liveClassAt;
+  final String? liveClassUrl;
+}
+
+class Bundle {
+  const Bundle({
+    required this.id,
+    required this.title,
+    required this.price,
+    required this.imageUrl,
+  });
+
+  final String id;
+  final String title;
+  final String price;
+  final String imageUrl;
 }
 
 class ScheduleItem {
@@ -58,4 +101,3 @@ class UserProfile {
   final int learningHours;
   final int completedCourses;
 }
-

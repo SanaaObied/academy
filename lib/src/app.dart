@@ -76,9 +76,10 @@ class _AcademyAppState extends State<AcademyApp> {
           debugShowCheckedModeBanner: false,
           title: 'Academy',
           theme: theme,
-          home: _controller.isAuthenticated
-              ? HomeScreen(controller: _controller)
-              : LoginScreen(controller: _controller),
+          home:
+              _controller.isAuthenticated
+                  ? HomeScreen(controller: _controller)
+                  : LoginScreen(controller: _controller),
         );
       },
     );
@@ -90,7 +91,8 @@ class _StartupSplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextStyle titleStyle = Theme.of(context).textTheme.displaySmall?.copyWith(
+    final TextStyle titleStyle =
+        Theme.of(context).textTheme.displaySmall?.copyWith(
           color: const Color(0xFF2F3136),
           fontWeight: FontWeight.w600,
           letterSpacing: -0.8,
@@ -135,10 +137,12 @@ class _StartupSplashScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.school_rounded,
-                    size: 100,
-                    color: Color(0xFF5B43E8),
+                  child: const Padding(
+                    padding: EdgeInsets.all(36),
+                    child: Image(
+                      image: AssetImage('assets/logo.png'),
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 52),
