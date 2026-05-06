@@ -12,6 +12,7 @@ class AcademyController extends ChangeNotifier {
   static const String _userIdKey = 'academy.userId';
   static const String _userNameKey = 'academy.userName';
   static const String _userEmailKey = 'academy.userEmail';
+  static const String _userRoleKey = 'academy.userRole';
   static const String _learningHoursKey = 'academy.learningHours';
   static const String _completedCoursesKey = 'academy.completedCourses';
   static const String _enrolledCourseIdsKey = 'academy.enrolledCourseIds';
@@ -35,6 +36,7 @@ class AcademyController extends ChangeNotifier {
   final Set<String> _completedLessonIds = <String>{};
 
   bool get isAuthenticated => user != null;
+  bool get isAdmin => user?.role == 'admin';
   int get enrolledCount => _enrolledCourseIds.length;
   int get downloadedCount => _downloadedCourseIds.length;
 
@@ -70,6 +72,7 @@ class AcademyController extends ChangeNotifier {
       email: email,
       learningHours: prefs.getInt(_learningHoursKey) ?? 120,
       completedCourses: prefs.getInt(_completedCoursesKey) ?? 6,
+      role: prefs.getString(_userRoleKey) ?? 'user',
     );
 
     await _loadDashboard();
@@ -212,6 +215,7 @@ class AcademyController extends ChangeNotifier {
     await prefs.setString(_userIdKey, user!.id);
     await prefs.setString(_userNameKey, user!.name);
     await prefs.setString(_userEmailKey, user!.email);
+    await prefs.setString(_userRoleKey, user!.role);
     await prefs.setInt(_learningHoursKey, user!.learningHours);
     await prefs.setInt(_completedCoursesKey, user!.completedCourses);
     await prefs.setStringList(
@@ -237,6 +241,7 @@ class AcademyController extends ChangeNotifier {
     await prefs.remove(_userIdKey);
     await prefs.remove(_userNameKey);
     await prefs.remove(_userEmailKey);
+    await prefs.remove(_userRoleKey);
     await prefs.remove(_learningHoursKey);
     await prefs.remove(_completedCoursesKey);
     await prefs.remove(_enrolledCourseIdsKey);

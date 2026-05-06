@@ -21,6 +21,7 @@ class MockAcademyApi implements AcademyApi {
       email: email,
       learningHours: 120,
       completedCourses: 6,
+      role: email.toLowerCase() == 'admin@academy.test' ? 'admin' : 'user',
     );
   }
 

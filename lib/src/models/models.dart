@@ -93,6 +93,7 @@ class UserProfile {
     required this.email,
     required this.learningHours,
     required this.completedCourses,
+    this.role = 'user',
   });
 
   final String id;
@@ -100,4 +101,5 @@ class UserProfile {
   final String email;
   final int learningHours;
   final int completedCourses;
+  final String role;
 }

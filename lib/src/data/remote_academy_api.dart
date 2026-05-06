@@ -34,6 +34,7 @@ class RemoteAcademyApi implements AcademyApi {
       email: payload['email'] as String,
       learningHours: payload['learningHours'] as int,
       completedCourses: payload['completedCourses'] as int,
+      role: (payload['role'] as String?) ?? 'user',
     );
   }
 
