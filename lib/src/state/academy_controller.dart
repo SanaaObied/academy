@@ -137,6 +137,13 @@ class AcademyController extends ChangeNotifier {
     unawaited(_persistState());
   }
 
+  void enrollCourse(String courseId) {
+    if (_enrolledCourseIds.add(courseId)) {
+      notifyListeners();
+      unawaited(_persistState());
+    }
+  }
+
   void toggleDownload(String courseId) {
     if (!_enrolledCourseIds.contains(courseId)) {
       return;

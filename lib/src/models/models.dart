@@ -94,6 +94,7 @@ class UserProfile {
     required this.learningHours,
     required this.completedCourses,
     this.role = 'user',
+    this.photoUrl,
   });
 
   final String id;
@@ -102,4 +103,133 @@ class UserProfile {
   final int learningHours;
   final int completedCourses;
   final String role;
+  final String? photoUrl;
+}
+
+class Message {
+  const Message({
+    required this.id,
+    required this.senderId,
+    required this.senderName,
+    required this.content,
+    required this.sentAt,
+    this.isRead = false,
+  });
+
+  final String id;
+  final String senderId;
+  final String senderName;
+  final String content;
+  final DateTime sentAt;
+  final bool isRead;
+}
+
+class PaymentRequest {
+  const PaymentRequest({
+    required this.id,
+    required this.userId,
+    required this.userName,
+    required this.amount,
+    required this.status,
+    required this.createdAt,
+    this.courseTitle = 'Course Enrollment',
+  });
+
+  final String id;
+  final String userId;
+  final String userName;
+  final String amount;
+  final String status; // 'pending', 'approved', 'rejected'
+  final DateTime createdAt;
+  final String courseTitle;
+}
+
+class Tutor {
+  const Tutor({
+    required this.id,
+    required this.name,
+    required this.specialty,
+    required this.rating,
+    required this.hourlyRate,
+    this.experience = '3+ years',
+    this.imageUrl,
+  });
+
+  final String id;
+  final String name;
+  final String specialty;
+  final double rating;
+  final String hourlyRate;
+  final String experience;
+  final String? imageUrl;
+}
+
+class TimeSlot {
+  const TimeSlot({
+    required this.id,
+    required this.startTime,
+    required this.endTime,
+    required this.isAvailable,
+  });
+
+  final String id;
+  final DateTime startTime;
+  final DateTime endTime;
+  final bool isAvailable;
+}
+
+class TrainingProgram {
+  const TrainingProgram({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.duration,
+    required this.price,
+    this.maxParticipants = 50,
+  });
+
+  final String id;
+  final String title;
+  final String description;
+  final int duration; // in days
+  final String price;
+  final int maxParticipants;
+}
+
+class Ebook {
+  const Ebook({
+    required this.id,
+    required this.title,
+    required this.author,
+    required this.category,
+    required this.fileUrl,
+    this.downloadCount = 0,
+    this.pages = 0,
+  });
+
+  final String id;
+  final String title;
+  final String author;
+  final String category;
+  final String fileUrl;
+  final int downloadCount;
+  final int pages;
+}
+
+class Affiliate {
+  const Affiliate({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.totalCommission,
+    required this.referrals,
+    this.status = 'active',
+  });
+
+  final String id;
+  final String name;
+  final String email;
+  final double totalCommission;
+  final int referrals;
+  final String status;
 }

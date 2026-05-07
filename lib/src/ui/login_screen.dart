@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../state/academy_controller.dart';
-import 'admin_dashboard.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.controller});
@@ -37,20 +36,6 @@ class _LoginScreenState extends State<LoginScreen> {
       _emailController.text.trim(),
       _passwordController.text,
     );
-
-    if (widget.controller.isAdmin) {
-      // Navigate to admin dashboard
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder:
-              (BuildContext context) =>
-              // ignore: prefer_const_constructors
-              AdminDashboard(controller: widget.controller),
-        ),
-      );
-      return;
-    }
   }
 
   @override

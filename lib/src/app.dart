@@ -4,6 +4,7 @@ import 'data/academy_api.dart';
 import 'data/mock_academy_api.dart';
 import 'data/remote_academy_api.dart';
 import 'state/academy_controller.dart';
+import 'ui/admin_dashboard.dart';
 import 'ui/home_screen.dart';
 import 'ui/login_screen.dart';
 
@@ -77,9 +78,11 @@ class _AcademyAppState extends State<AcademyApp> {
           title: 'Academy',
           theme: theme,
           home:
-              _controller.isAuthenticated
-                  ? HomeScreen(controller: _controller)
-                  : LoginScreen(controller: _controller),
+              !_controller.isAuthenticated
+                  ? LoginScreen(controller: _controller)
+                  : _controller.isAdmin
+                  ? AdminDashboard(controller: _controller)
+                  : HomeScreen(controller: _controller),
         );
       },
     );
