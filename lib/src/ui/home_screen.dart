@@ -244,6 +244,11 @@ class _HomeTab extends StatelessWidget {
           title: 'Course Categories',
           actionLabel: 'All courses',
           onTap: () {
+            // Print all category images
+            debugPrint('All courses in categories:');
+            for (final _CategoryItemData cat in categories) {
+              debugPrint('  Category: ${cat.title} - Image: ${cat.imageUrl}');
+            }
             Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder:
@@ -592,78 +597,88 @@ class _CategoryRowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: <Widget>[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox(
-              width: 112,
-              height: 72,
-              child: Image.network(
-                category.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder:
-                    (_, __, ___) => Container(
-                      color: const Color(0xFFE5E7EB),
-                      child: const Icon(Icons.image, color: Color(0xFF7B7B7B)),
-                    ),
+    return InkWell(
+      onTap: () {
+        debugPrint('Selected category: ${category.title}');
+        debugPrint('  Image URL: ${category.imageUrl}');
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x0A000000),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: <Widget>[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 112,
+                height: 72,
+                child: Image.network(
+                  category.imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder:
+                      (_, __, ___) => Container(
+                        color: const Color(0xFFE5E7EB),
+                        child: const Icon(
+                          Icons.image,
+                          color: Color(0xFF7B7B7B),
+                        ),
+                      ),
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Text(
-                  category.title,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1F1F1F),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Text(
+                    category.title,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF1F1F1F),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  category.subtitle,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Color(0xFF7D7D7D),
-                    fontWeight: FontWeight.w400,
+                  const SizedBox(height: 4),
+                  Text(
+                    category.subtitle,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF7D7D7D),
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            width: 64,
-            height: 48,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F2F5),
-              borderRadius: BorderRadius.circular(12),
+            const SizedBox(width: 12),
+            Container(
+              width: 64,
+              height: 48,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F2F5),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.arrow_forward,
+                color: Color(0xFF8B6BFF),
+                size: 30,
+              ),
             ),
-            child: const Icon(
-              Icons.arrow_forward,
-              color: Color(0xFF8B6BFF),
-              size: 30,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
