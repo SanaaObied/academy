@@ -4,6 +4,10 @@ import '../models/models.dart';
 import 'academy_api.dart';
 
 class MockAcademyApi implements AcademyApi {
+  final List<Course> _createdCourses = <Course>[];
+  final Map<String, List<Lesson>> _createdLessons = <String, List<Lesson>>{};
+  final List<UserProfile> _createdStudents = <UserProfile>[];
+
   @override
   Future<UserProfile> login({
     required String email,
@@ -17,11 +21,12 @@ class MockAcademyApi implements AcademyApi {
 
     return UserProfile(
       id: 'u-01',
-      name: 'John Doe',
+      name: email.toLowerCase() == 'admin@academy.com' ? 'Admin' : 'Student',
       email: email,
       learningHours: 120,
       completedCourses: 6,
-      role: email.toLowerCase() == 'admin@academy.test' ? 'admin' : 'user',
+      role: email.toLowerCase() == 'admin@academy.com' ? 'admin' : 'user',
+      photoUrl: 'https://robohash.org/johndoe.png?size=150x150',
     );
   }
 
@@ -176,7 +181,28 @@ class MockAcademyApi implements AcademyApi {
             'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=700&h=500&fit=crop',
         price: '10',
       ),
+      ..._createdCourses,
     ];
+  }
+
+  @override
+  Future<Course> createCourse(Course course) async {
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    _createdCourses.insert(0, course);
+    return course;
+  }
+
+  @override
+  Future<Lesson> createLesson({
+    required String courseId,
+    required Lesson lesson,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    if (!_createdLessons.containsKey(courseId)) {
+      _createdLessons[courseId] = <Lesson>[];
+    }
+    _createdLessons[courseId]!.insert(0, lesson);
+    return lesson;
   }
 
   @override
@@ -288,7 +314,39 @@ class MockAcademyApi implements AcademyApi {
         completedCourses: 3,
         role: 'user',
       ),
+      ..._createdStudents,
     ];
+  }
+
+  @override
+  Future<UserProfile> createStudent({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+
+    final UserProfile newStudent = UserProfile(
+      id: 'u-${DateTime.now().millisecondsSinceEpoch}',
+      name: '$firstName $lastName',
+      email: email,
+      learningHours: 0,
+      completedCourses: 0,
+      role: 'user',
+    );
+
+    _createdStudents.insert(0, newStudent);
+    return newStudent;
+  }
+
+  @override
+  Future<bool> enrollStudent({
+    required String userId,
+    required String courseId,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 850));
+    return true;
   }
 
   @override

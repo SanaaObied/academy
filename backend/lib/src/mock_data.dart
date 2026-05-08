@@ -1,9 +1,10 @@
 Map<String, dynamic> mockUser(String email) => <String, dynamic>{
   'id': 'u-01',
-  'name': 'Student Demo',
+  'name': email.toLowerCase() == 'admin@academy.com' ? 'Admin' : 'Student',
   'email': email,
   'learningHours': 120,
   'completedCourses': 6,
+  'role': email.toLowerCase() == 'admin@academy.com' ? 'admin' : 'user',
 };
 
 List<Map<String, dynamic>> mockCourses() => <Map<String, dynamic>>[
@@ -17,8 +18,14 @@ List<Map<String, dynamic>> mockCourses() => <Map<String, dynamic>>[
     'progress': 0.65,
     'lessons': <Map<String, dynamic>>[
       <String, dynamic>{'title': 'Widgets and Layout', 'durationMinutes': 45},
-      <String, dynamic>{'title': 'State Management Basics', 'durationMinutes': 50},
-      <String, dynamic>{'title': 'Navigation and Routing', 'durationMinutes': 40},
+      <String, dynamic>{
+        'title': 'State Management Basics',
+        'durationMinutes': 50,
+      },
+      <String, dynamic>{
+        'title': 'Navigation and Routing',
+        'durationMinutes': 40,
+      },
     ],
   },
   <String, dynamic>{
@@ -30,8 +37,14 @@ List<Map<String, dynamic>> mockCourses() => <Map<String, dynamic>>[
     'rating': 4.6,
     'progress': 0.30,
     'lessons': <Map<String, dynamic>>[
-      <String, dynamic>{'title': 'UX Research Essentials', 'durationMinutes': 30},
-      <String, dynamic>{'title': 'Wireframes to Prototypes', 'durationMinutes': 55},
+      <String, dynamic>{
+        'title': 'UX Research Essentials',
+        'durationMinutes': 30,
+      },
+      <String, dynamic>{
+        'title': 'Wireframes to Prototypes',
+        'durationMinutes': 55,
+      },
       <String, dynamic>{'title': 'Design Handoff', 'durationMinutes': 35},
     ],
   },
@@ -72,7 +85,8 @@ List<Map<String, dynamic>> mockSchedule() {
       'id': 's-1',
       'title': 'Live Lab: State Management',
       'courseTitle': 'Flutter Mobile Development',
-      'startAt': DateTime(now.year, now.month, now.day, 18, 30).toIso8601String(),
+      'startAt':
+          DateTime(now.year, now.month, now.day, 18, 30).toIso8601String(),
       'durationMinutes': 90,
     },
     <String, dynamic>{
@@ -91,4 +105,3 @@ List<Map<String, dynamic>> mockSchedule() {
     },
   ];
 }
-

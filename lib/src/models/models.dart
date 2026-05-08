@@ -3,11 +3,25 @@ class Lesson {
     required this.id,
     required this.title,
     required this.durationMinutes,
+    this.type = 'YouTube Video',
+    this.section = 'Getting Started With This Course',
+    this.videoUrl = '',
+    this.thumbnailUrl = '',
+    this.captionUrl = '',
+    this.summary = '',
+    this.isFree = false,
   });
 
   final String id;
   final String title;
   final int durationMinutes;
+  final String type;
+  final String section;
+  final String videoUrl;
+  final String thumbnailUrl;
+  final String captionUrl;
+  final String summary;
+  final bool isFree;
 }
 
 class CourseSection {

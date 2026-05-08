@@ -83,6 +83,14 @@ class _HomeTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double viewportWidth = MediaQuery.sizeOf(context).width;
+    final double courseCardWidth = (viewportWidth * 0.58).clamp(180.0, 280.0);
+    final double bundleCardWidth = (viewportWidth * 0.68).clamp(210.0, 320.0);
+    final double courseImageHeight = courseCardWidth * 0.63;
+    final double bundleImageHeight = bundleCardWidth * 0.38;
+    final double topCourseSectionHeight = courseCardWidth * 1.35;
+    final double bundlesSectionHeight = bundleCardWidth * 0.86;
+
     final List<Course> topCourses = controller.courses
         .take(4)
         .toList(growable: false);
@@ -107,6 +115,18 @@ class _HomeTab extends StatelessWidget {
         subtitle: '6 Sub-Categories',
         imageUrl:
             'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?w=700&h=500&fit=crop',
+      ),
+      _CategoryItemData(
+        title: 'Interior Design',
+        subtitle: '5 Sub-Categories',
+        imageUrl:
+            'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=700&h=500&fit=crop',
+      ),
+      _CategoryItemData(
+        title: '3D and Animation',
+        subtitle: '6 Sub-Categories',
+        imageUrl:
+            'https://images.unsplash.com/photo-1481026469463-66327c86e544?w=700&h=500&fit=crop',
       ),
     ];
 
@@ -140,7 +160,17 @@ class _HomeTab extends StatelessWidget {
                 ],
               ),
               IconButton(
-                onPressed: () {},
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder:
+                          (BuildContext context) =>
+                              _HomeCourseSearchInputScreen(
+                                controller: controller,
+                              ),
+                    ),
+                  );
+                },
                 icon: const Icon(
                   Icons.search,
                   color: Color(0xFF6B6B6B),
@@ -150,22 +180,37 @@ class _HomeTab extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         _SectionHeader(
           title: 'Top Course',
           actionLabel: 'All courses',
-          onTap: () {},
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder:
+                    (BuildContext context) => _HomeCourseSearchResultsScreen(
+                      controller: controller,
+                      query: '',
+                    ),
+              ),
+            );
+          },
         ),
         SizedBox(
-          height: 275,
+          height: topCourseSectionHeight,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             itemCount: topCourses.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (BuildContext context, int index) {
               final Course course = topCourses[index];
-              return _CourseCard(course: course, controller: controller);
+              return _CourseCard(
+                course: course,
+                controller: controller,
+                cardWidth: courseCardWidth,
+                imageHeight: courseImageHeight,
+              );
             },
           ),
         ),
@@ -173,17 +218,24 @@ class _HomeTab extends StatelessWidget {
         _SectionHeader(
           title: 'Bundles',
           actionLabel: 'All bundles',
-          onTap: () {},
+          onTap: () => debugPrint('All bundles tapped'),
         ),
         SizedBox(
-          height: 204,
+          height: bundlesSectionHeight,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             itemCount: topBundles.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (BuildContext context, int index) {
-              return _BundleCard(bundle: topBundles[index]);
+              return _BundleCard(
+                bundle: topBundles[index],
+                cardWidth: bundleCardWidth,
+                imageHeight: bundleImageHeight,
+                onTap:
+                    () =>
+                        debugPrint('Opened bundle: ${topBundles[index].title}'),
+              );
             },
           ),
         ),
@@ -191,7 +243,17 @@ class _HomeTab extends StatelessWidget {
         _SectionHeader(
           title: 'Course Categories',
           actionLabel: 'All courses',
-          onTap: () {},
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder:
+                    (BuildContext context) => _HomeCourseSearchResultsScreen(
+                      controller: controller,
+                      query: '',
+                    ),
+              ),
+            );
+          },
         ),
         ListView.separated(
           shrinkWrap: true,
@@ -200,7 +262,7 @@ class _HomeTab extends StatelessWidget {
           itemCount: categories.length,
           separatorBuilder: (_, __) => const SizedBox(height: 10),
           itemBuilder: (BuildContext context, int index) {
-            return _CategoryRow(category: categories[index]);
+            return _CategoryRowCard(category: categories[index]);
           },
         ),
         const SizedBox(height: 16),
@@ -223,51 +285,84 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: <Widget>[
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 36,
-              height: 0.9,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1F1F1F),
-            ),
-          ),
-          InkWell(
-            onTap: onTap,
-            child: Row(
-              children: <Widget>[
-                Text(
-                  actionLabel,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    height: 0.9,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF4D4D4D),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final bool compact = constraints.maxWidth < 430;
+          final double titleSize = compact ? 34 : 42;
+          final double actionSize = compact ? 14 : 18;
+          final double iconSize = compact ? 24 : 28;
+
+          return Row(
+            children: <Widget>[
+              Expanded(
+                flex: 6,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: titleSize,
+                    height: 0.95,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1F1F1F),
                   ),
                 ),
-                const Icon(
-                  Icons.chevron_right,
-                  color: Color(0xFF8B6BFF),
-                  size: 30,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 4,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: InkWell(
+                      onTap: onTap,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(
+                            actionLabel,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: actionSize,
+                              height: 1.0,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF4D4D4D),
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right,
+                            color: const Color(0xFF8B6BFF),
+                            size: iconSize,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ],
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 class _CourseCard extends StatelessWidget {
-  const _CourseCard({required this.course, required this.controller});
+  const _CourseCard({
+    required this.course,
+    required this.controller,
+    required this.cardWidth,
+    required this.imageHeight,
+  });
 
   final Course course;
   final AcademyController controller;
+  final double cardWidth;
+  final double imageHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -283,11 +378,19 @@ class _CourseCard extends StatelessWidget {
         );
       },
       child: Container(
-        width: 236,
-        padding: const EdgeInsets.all(10),
+        width: cardWidth,
+        padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFF0F0F0)),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: Colors.black.withAlpha(8),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -295,7 +398,7 @@ class _CourseCard extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: SizedBox(
-                height: 126,
+                height: imageHeight,
                 width: double.infinity,
                 child: Image.network(
                   course.imageUrl ??
@@ -312,22 +415,23 @@ class _CourseCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 11),
             Text(
               course.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
+                fontSize: 16,
+                height: 1.24,
+                fontWeight: FontWeight.w500,
                 color: Color(0xFF1F1F1F),
               ),
             ),
-            const SizedBox(height: 7),
+            const SizedBox(height: 9),
             Row(
               children: <Widget>[
                 CircleAvatar(
-                  radius: 10,
+                  radius: 9,
                   backgroundColor: const Color(0xFF4676D7),
                   child: Text(
                     course.instructor.isEmpty
@@ -335,19 +439,19 @@ class _CourseCard extends StatelessWidget {
                         : course.instructor.characters.first.toUpperCase(),
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 10,
+                      fontSize: 9,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 7),
                 Expanded(
                   child: Text(
                     course.instructor,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 13,
                       color: Color(0xFF767676),
                     ),
                   ),
@@ -362,14 +466,14 @@ class _CourseCard extends StatelessWidget {
                   (int i) => Icon(
                     i < course.rating.round() ? Icons.star : Icons.star_border,
                     color: const Color(0xFFF3C623),
-                    size: 17,
+                    size: 16,
                   ),
                 ),
                 const Spacer(),
                 Text(
                   course.price ?? 'Free',
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF1F1F1F),
                   ),
@@ -384,71 +488,86 @@ class _CourseCard extends StatelessWidget {
 }
 
 class _BundleCard extends StatelessWidget {
-  const _BundleCard({required this.bundle});
+  const _BundleCard({
+    required this.bundle,
+    required this.cardWidth,
+    required this.imageHeight,
+    required this.onTap,
+  });
 
   final Bundle bundle;
+  final double cardWidth;
+  final double imageHeight;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 236,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: SizedBox(
-              height: 90,
-              width: double.infinity,
-              child: Image.network(
-                bundle.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder:
-                    (_, __, ___) => Container(
-                      color: const Color(0xFFE5E7EB),
-                      child: const Icon(Icons.image, color: Color(0xFF7B7B7B)),
-                    ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            bundle.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF1F1F1F),
-            ),
-          ),
-          const Spacer(),
-          Row(
-            children: <Widget>[
-              ...List<Widget>.generate(
-                5,
-                (int i) => const Icon(
-                  Icons.star_border,
-                  color: Color(0xFFF3C623),
-                  size: 16,
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Container(
+        width: cardWidth,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                height: imageHeight,
+                width: double.infinity,
+                child: Image.network(
+                  bundle.imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder:
+                      (_, __, ___) => Container(
+                        color: const Color(0xFFE5E7EB),
+                        child: const Icon(
+                          Icons.image,
+                          color: Color(0xFF7B7B7B),
+                        ),
+                      ),
                 ),
               ),
-              const Spacer(),
-              Text(
-                bundle.price,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              bundle.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF1F1F1F),
               ),
-            ],
-          ),
-        ],
+            ),
+            const Spacer(),
+            Row(
+              children: <Widget>[
+                ...List<Widget>.generate(
+                  5,
+                  (int i) => const Icon(
+                    Icons.star_border,
+                    color: Color(0xFFF3C623),
+                    size: 16,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  bundle.price,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -466,8 +585,8 @@ class _CategoryItemData {
   final String imageUrl;
 }
 
-class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({required this.category});
+class _CategoryRowCard extends StatelessWidget {
+  const _CategoryRowCard({required this.category});
 
   final _CategoryItemData category;
 
@@ -478,14 +597,21 @@ class _CategoryRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: <Widget>[
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: SizedBox(
-              width: 104,
-              height: 62,
+              width: 112,
+              height: 72,
               child: Image.network(
                 category.imageUrl,
                 fit: BoxFit.cover,
@@ -497,39 +623,379 @@ class _CategoryRow extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 Text(
                   category.title,
                   style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1F1F1F),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   category.subtitle,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     color: Color(0xFF7D7D7D),
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 12),
           Container(
             width: 64,
-            height: 34,
+            height: 48,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
               color: const Color(0xFFF1F2F5),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.arrow_forward, color: Color(0xFF8B6BFF)),
+            child: const Icon(
+              Icons.arrow_forward,
+              color: Color(0xFF8B6BFF),
+              size: 30,
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HomeCourseSearchInputScreen extends StatefulWidget {
+  const _HomeCourseSearchInputScreen({required this.controller});
+
+  final AcademyController controller;
+
+  @override
+  State<_HomeCourseSearchInputScreen> createState() =>
+      _HomeCourseSearchInputScreenState();
+}
+
+class _HomeCourseSearchInputScreenState
+    extends State<_HomeCourseSearchInputScreen> {
+  late final TextEditingController _queryController;
+
+  @override
+  void initState() {
+    super.initState();
+    _queryController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _queryController.dispose();
+    super.dispose();
+  }
+
+  void _openResults() {
+    final String query = _queryController.text.trim();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder:
+            (BuildContext context) => _HomeCourseSearchResultsScreen(
+              controller: widget.controller,
+              query: query,
+            ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFEFF2F5),
+      body: SafeArea(
+        child: Column(
+          children: <Widget>[
+            Container(
+              height: 58,
+              color: const Color(0xFFE9EDF0),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.search, color: Color(0xFF979797), size: 28),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _queryController,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) => _openResults(),
+                      decoration: const InputDecoration(
+                        hintText: 'Search Here',
+                        border: InputBorder.none,
+                        hintStyle: TextStyle(
+                          color: Color(0xFF2A2A2A),
+                          fontSize: 33 / 2,
+                        ),
+                      ),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        color: Color(0xFF111111),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
+                    icon: const Icon(
+                      Icons.cancel_outlined,
+                      color: Color(0xFF8C8C8C),
+                      size: 26,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Expanded(
+              child: Center(
+                child: Text(
+                  'Type In Search Bar...',
+                  style: TextStyle(fontSize: 34 / 2, color: Color(0xFF808080)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeCourseSearchResultsScreen extends StatelessWidget {
+  const _HomeCourseSearchResultsScreen({
+    required this.controller,
+    required this.query,
+  });
+
+  final AcademyController controller;
+  final String query;
+
+  @override
+  Widget build(BuildContext context) {
+    final String normalized = query.trim().toLowerCase();
+    final List<Course> matchedCourses =
+        normalized.isEmpty
+            ? controller.courses
+            : controller.courses
+                .where((Course course) {
+                  return course.title.toLowerCase().contains(normalized) ||
+                      course.instructor.toLowerCase().contains(normalized) ||
+                      course.category.toLowerCase().contains(normalized);
+                })
+                .toList(growable: false);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFEFF2F5),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+              child: Row(
+                children: <Widget>[
+                  IconButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
+                    icon: const Icon(Icons.arrow_back, size: 28),
+                  ),
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Image(
+                      image: AssetImage('assets/logo.png'),
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'academy',
+                    style: TextStyle(
+                      fontSize: 43 / 2,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF14162C),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 10),
+              child: Text(
+                'Showing ${matchedCourses.length} Courses',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF111111),
+                ),
+              ),
+            ),
+            Expanded(
+              child:
+                  matchedCourses.isEmpty
+                      ? Center(
+                        child: Text(
+                          'No courses found for "$query"',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            color: Color(0xFF6E6E6E),
+                          ),
+                        ),
+                      )
+                      : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+                        itemCount: matchedCourses.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (BuildContext context, int index) {
+                          return _SearchResultCourseCard(
+                            course: matchedCourses[index],
+                            controller: controller,
+                          );
+                        },
+                      ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchResultCourseCard extends StatelessWidget {
+  const _SearchResultCourseCard({
+    required this.course,
+    required this.controller,
+  });
+
+  final Course course;
+  final AcademyController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder:
+                  (BuildContext context) => CourseDetailScreen(
+                    controller: controller,
+                    course: course,
+                  ),
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: <Widget>[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 112,
+                  height: 84,
+                  child: Image.network(
+                    course.imageUrl ??
+                        'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=700&h=500&fit=crop',
+                    fit: BoxFit.cover,
+                    errorBuilder:
+                        (_, __, ___) => Container(
+                          color: const Color(0xFFE5E7EB),
+                          child: const Icon(
+                            Icons.image,
+                            color: Color(0xFF7B7B7B),
+                          ),
+                        ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      course.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF1D2230),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      course.instructor,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF8B8B8B),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: <Widget>[
+                        ...List<Widget>.generate(
+                          5,
+                          (int i) => Icon(
+                            i < course.rating.round()
+                                ? Icons.star
+                                : Icons.star_border,
+                            color: const Color(0xFFF3C623),
+                            size: 16,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '(${course.rating.toStringAsFixed(1)})',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF727272),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '(${course.lessons.length})',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF727272),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                course.price ?? 'Free',
+                style: const TextStyle(
+                  fontSize: 34 / 2,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF1A2130),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

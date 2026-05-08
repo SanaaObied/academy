@@ -2,9 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'dart:developer' as developer;
 
 import '../models/models.dart';
 import '../state/academy_controller.dart';
+import 'admin_sidebar_panel.dart';
+import '../platform/drive_picker.dart';
+import 'courses_list_screen.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key, required this.controller});
@@ -19,6 +23,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
   bool _showRightMenu = false;
   bool _showLeftMenu = false;
   int _mobileTabIndex = 0;
+  bool _showManageCourses = false;
+  bool _showManageProfile = false;
 
   String _getUserInitials(UserProfile? user) {
     final String name = (user?.name ?? 'John Doe').trim();
@@ -125,6 +131,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
             final bool forceMobileLayout =
                 defaultTargetPlatform == TargetPlatform.android ||
                 defaultTargetPlatform == TargetPlatform.iOS;
+            final bool showManageCourses = _showManageCourses;
+            final bool showManageProfile = _showManageProfile;
 
             if (isMobileApp || forceMobileLayout) {
               return _buildMobileScaffold(
@@ -141,12 +149,27 @@ class _AdminDashboardState extends State<AdminDashboard> {
               body: SafeArea(
                 child: Row(
                   children: <Widget>[
-                    if (isWide && _showLeftMenu) ...<Widget>[
-                      _LeftImageNavPanel(
+                    if (isWide) ...<Widget>[
+                      AdminSidebarPanel(
                         user: user,
-                        onClose: () {
+                        manageCoursesActive: showManageCourses,
+                        manageProfileActive: showManageProfile,
+                        onDashboardTap: () {
                           setState(() {
-                            _showLeftMenu = false;
+                            _showManageCourses = false;
+                            _showManageProfile = false;
+                          });
+                        },
+                        onManageCoursesTap: () {
+                          setState(() {
+                            _showManageCourses = true;
+                            _showManageProfile = false;
+                          });
+                        },
+                        onManageProfileTap: () {
+                          setState(() {
+                            _showManageCourses = false;
+                            _showManageProfile = true;
                           });
                         },
                       ),
@@ -156,113 +179,175 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                         child: Column(
                           children: <Widget>[
-                            _AdminTopBar(
-                              user: user,
-                              onLogoTap: () {
-                                setState(() {
-                                  _showLeftMenu = !_showLeftMenu;
-                                  // ensure right menu is closed when opening left
-                                  if (_showLeftMenu) _showRightMenu = false;
-                                });
-                              },
-                            ),
-                            const SizedBox(height: 16),
+                            if (!showManageProfile) ...<Widget>[
+                              _AdminTopBar(
+                                user: user,
+                                onLogoTap: () {},
+                                onLogout: controller.logout,
+                              ),
+                              const SizedBox(height: 16),
+                            ],
                             Expanded(
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Expanded(
-                                    child: ListView(
-                                      children: <Widget>[
-                                        _Panel(
-                                          height: 250,
-                                          child: _RevenueChartCard(
-                                            title: 'ADMIN REVENUE THIS YEAR',
-                                            accent: const Color(0xFF6E7CFB),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 16),
-                                        _Panel(
-                                          height: 120,
-                                          child: _QuickActionsPanel(),
-                                        ),
-                                        const SizedBox(height: 16),
-                                        _buildStatGrid(
-                                          stats: stats,
-                                          crossAxisCount: isWide ? 4 : 2,
-                                          childAspectRatio:
-                                              isWide ? 2.55 : 1.65,
-                                        ),
-                                        const SizedBox(height: 16),
-                                        if (isWide)
-                                          Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: <Widget>[
-                                              Expanded(
-                                                flex: 4,
-                                                child: _Panel(
-                                                  height: 330,
-                                                  child: _CourseOverviewCard(
-                                                    activeCourses: totalCourses,
-                                                    pendingCourses: math.max(
-                                                      0,
-                                                      controller
-                                                              .bundles
-                                                              .length -
-                                                          4,
+                              child:
+                                  showManageProfile
+                                      ? _ManageProfileScreen(
+                                        controller: controller,
+                                        user: user,
+                                        onDashboardTap: () {
+                                          setState(() {
+                                            _showManageCourses = false;
+                                            _showManageProfile = false;
+                                          });
+                                        },
+                                        onManageCoursesTap: () {
+                                          setState(() {
+                                            _showManageCourses = true;
+                                            _showManageProfile = false;
+                                          });
+                                        },
+                                      )
+                                      : showManageCourses
+                                      ? CoursesListScreen(
+                                        controller: controller,
+                                        onDashboardTap: () {
+                                          setState(() {
+                                            _showManageCourses = false;
+                                            _showManageProfile = false;
+                                          });
+                                        },
+                                        onManageCoursesTap: () {
+                                          setState(() {
+                                            _showManageCourses = true;
+                                            _showManageProfile = false;
+                                          });
+                                        },
+                                      )
+                                      : Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Expanded(
+                                            child: ListView(
+                                              children: <Widget>[
+                                                _Panel(
+                                                  height: 250,
+                                                  child: instrument(
+                                                    'RevenueChartCard',
+                                                    _RevenueChartCard(
+                                                      title:
+                                                          'ADMIN REVENUE THIS YEAR',
+                                                      accent: const Color(
+                                                        0xFF6E7CFB,
+                                                      ),
                                                     ),
                                                   ),
                                                 ),
-                                              ),
-                                              const SizedBox(width: 16),
-                                              Expanded(
-                                                flex: 6,
-                                                child: _Panel(
-                                                  height: 330,
-                                                  child: _WithdrawalCard(
-                                                    courses: controller.courses,
-                                                  ),
+                                                const SizedBox(height: 16),
+                                                _Panel(
+                                                  height: 120,
+                                                  child: _QuickActionsPanel(),
                                                 ),
-                                              ),
-                                            ],
-                                          )
-                                        else ...<Widget>[
-                                          _Panel(
-                                            height: 280,
-                                            child: _CourseOverviewCard(
-                                              activeCourses: totalCourses,
-                                              pendingCourses: math.max(
-                                                0,
-                                                controller.bundles.length - 4,
-                                              ),
-                                              compact: true,
+                                                const SizedBox(height: 16),
+                                                _buildStatGrid(
+                                                  stats: stats,
+                                                  crossAxisCount:
+                                                      isWide ? 4 : 2,
+                                                  childAspectRatio:
+                                                      isWide ? 2.55 : 1.65,
+                                                ),
+                                                const SizedBox(height: 16),
+                                                if (isWide)
+                                                  Row(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: <Widget>[
+                                                      Expanded(
+                                                        flex: 4,
+                                                        child: _Panel(
+                                                          height: 330,
+                                                          child: instrument(
+                                                            'CourseOverviewCard',
+                                                            _CourseOverviewCard(
+                                                              activeCourses:
+                                                                  totalCourses,
+                                                              pendingCourses: math.max(
+                                                                0,
+                                                                controller
+                                                                        .bundles
+                                                                        .length -
+                                                                    4,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 16),
+                                                      Expanded(
+                                                        flex: 6,
+                                                        child: _Panel(
+                                                          height: 330,
+                                                          child: instrument(
+                                                            'WithdrawalCard',
+                                                            _WithdrawalCard(
+                                                              courses:
+                                                                  controller
+                                                                      .courses,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  )
+                                                else ...<Widget>[
+                                                  _Panel(
+                                                    height: 280,
+                                                    child: instrument(
+                                                      'CourseOverviewCard',
+                                                      _CourseOverviewCard(
+                                                        activeCourses:
+                                                            totalCourses,
+                                                        pendingCourses: math
+                                                            .max(
+                                                              0,
+                                                              controller
+                                                                      .bundles
+                                                                      .length -
+                                                                  4,
+                                                            ),
+                                                        compact: true,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 16),
+                                                  _Panel(
+                                                    height: 280,
+                                                    child: instrument(
+                                                      'WithdrawalCard',
+                                                      _WithdrawalCard(
+                                                        courses:
+                                                            controller.courses,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
                                             ),
                                           ),
-                                          const SizedBox(height: 16),
-                                          _Panel(
-                                            height: 280,
-                                            child: _WithdrawalCard(
-                                              courses: controller.courses,
+                                          if (_showRightMenu &&
+                                              isWide) ...<Widget>[
+                                            const SizedBox(width: 16),
+                                            _RightSidebarPanel(
+                                              user: user,
+                                              onClose: () {
+                                                setState(() {
+                                                  _showRightMenu = false;
+                                                });
+                                              },
                                             ),
-                                          ),
+                                          ],
                                         ],
-                                      ],
-                                    ),
-                                  ),
-                                  if (_showRightMenu && isWide) ...<Widget>[
-                                    const SizedBox(width: 16),
-                                    _RightSidebarPanel(
-                                      user: user,
-                                      onClose: () {
-                                        setState(() {
-                                          _showRightMenu = false;
-                                        });
-                                      },
-                                    ),
-                                  ],
-                                ],
-                              ),
+                                      ),
                             ),
                           ],
                         ),
@@ -286,6 +371,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
     required AcademyController controller,
   }) {
     return Scaffold(
+      // Prevent the scaffold from resizing when the IME (keyboard) appears,
+      // which avoids layout jumps that differ from web behavior on emulator.
+      resizeToAvoidBottomInset: false,
       backgroundColor: const Color(0xFFF3F5F9),
       endDrawer: Drawer(
         backgroundColor: Colors.white,
@@ -351,9 +439,34 @@ class _AdminDashboardState extends State<AdminDashboard> {
               },
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: _buildMobileUserAvatar(user),
+          PopupMenuButton<String>(
+            tooltip: 'Account',
+            onSelected: (String value) {
+              if (value == 'logout') {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    controller.logout();
+                  }
+                });
+              }
+            },
+            itemBuilder:
+                (BuildContext context) => <PopupMenuEntry<String>>[
+                  const PopupMenuItem<String>(
+                    value: 'logout',
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.logout, size: 18),
+                        SizedBox(width: 8),
+                        Text('Log out'),
+                      ],
+                    ),
+                  ),
+                ],
+            child: Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: _buildMobileUserAvatar(user),
+            ),
           ),
         ],
       ),
@@ -402,10 +515,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 const SizedBox(height: 16),
                 _Panel(
                   height: 260,
-                  child: _RevenueChartCard(
-                    title: 'ADMIN REVENUE THIS YEAR',
-                    accent: const Color(0xFF6E7CFB),
-                    compact: true,
+                  child: instrument(
+                    'RevenueChartCard',
+                    _RevenueChartCard(
+                      title: 'ADMIN REVENUE THIS YEAR',
+                      accent: const Color(0xFF6E7CFB),
+                      compact: true,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -417,10 +533,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 const SizedBox(height: 16),
                 _Panel(
                   height: 300,
-                  child: _CourseOverviewCard(
-                    activeCourses: totalCourses,
-                    pendingCourses: math.max(0, controller.bundles.length - 4),
-                    compact: true,
+                  child: instrument(
+                    'CourseOverviewCard',
+                    _CourseOverviewCard(
+                      activeCourses: totalCourses,
+                      pendingCourses: math.max(
+                        0,
+                        controller.bundles.length - 4,
+                      ),
+                      compact: true,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -555,6 +677,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 }
 
+/// Helper to instrument widget construction with a timeline event.
+Widget instrument(String name, Widget child) {
+  return Builder(
+    builder: (BuildContext context) {
+      return developer.Timeline.timeSync(name, () => child);
+    },
+  );
+}
+
 class _CompactLeftMenu extends StatelessWidget {
   const _CompactLeftMenu({super.key});
 
@@ -661,73 +792,83 @@ class _AdminSidebar extends StatelessWidget {
           ),
         ],
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          children: <Widget>[
-            Container(
-              height: 118,
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: <Color>[Color(0xFFF4FAFF), Color(0xFFEAF0FF)],
+      child: Column(
+        children: <Widget>[
+          Container(
+            height: 118,
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[Color(0xFFF4FAFF), Color(0xFFEAF0FF)],
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                CircleAvatar(
+                  radius: 35,
+                  backgroundColor: Colors.white,
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/logo.png',
+                      width: 56,
+                      height: 56,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
                 ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  CircleAvatar(
-                    radius: 35,
-                    backgroundColor: Colors.white,
-                    child: ClipOval(
-                      child: Image.asset(
-                        'assets/logo.png',
-                        width: 56,
-                        height: 56,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
+                const SizedBox(height: 10),
+                Text(
+                  user?.name ?? 'John Doe',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    user?.name ?? 'John Doe',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Admin',
-                    style: TextStyle(fontSize: 10, color: Color(0xFF5B6577)),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  'Admin',
+                  style: TextStyle(fontSize: 10, color: Color(0xFF5B6577)),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            const _SideSectionTitle(title: 'NAVIGATION'),
-            const SizedBox(height: 4),
-            ..._sidebarItemsWithIcons.keys.map(
-              (String label) => _SidebarItem(label: label),
+          ),
+          const SizedBox(height: 8),
+          const _SideSectionTitle(title: 'NAVIGATION'),
+          const SizedBox(height: 4),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: <Widget>[
+                ..._sidebarItemsWithIcons.keys.map(
+                  (String label) => _SidebarItem(label: label),
+                ),
+                const SizedBox(height: 8),
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: _SidebarItem(label: 'Manage profile'),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 12),
-              child: _SidebarItem(label: 'Manage profile'),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
 class _AdminTopBar extends StatelessWidget {
-  const _AdminTopBar({required this.user, this.onLogoTap});
+  const _AdminTopBar({
+    required this.user,
+    this.onLogoTap,
+    required this.onLogout,
+  });
 
   final UserProfile? user;
   final VoidCallback? onLogoTap;
+  final VoidCallback onLogout;
 
   String get _userInitials {
     final String name = (user?.name ?? 'John Doe').trim();
@@ -975,32 +1116,55 @@ class _AdminTopBar extends StatelessWidget {
             ],
           ),
           const SizedBox(width: 18),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: const BoxDecoration(color: Color(0xFF3D4553)),
-            child: Row(
-              children: <Widget>[
-                _buildUserAvatar(),
-                const SizedBox(width: 8),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      user?.name ?? 'John Doe',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+          PopupMenuButton<String>(
+            tooltip: 'Account',
+            onSelected: (String value) {
+              if (value == 'logout') {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  onLogout();
+                });
+              }
+            },
+            itemBuilder:
+                (BuildContext context) => <PopupMenuEntry<String>>[
+                  const PopupMenuItem<String>(
+                    value: 'logout',
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.logout, size: 18),
+                        SizedBox(width: 8),
+                        Text('Log out'),
+                      ],
+                    ),
+                  ),
+                ],
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: const BoxDecoration(color: Color(0xFF3D4553)),
+              child: Row(
+                children: <Widget>[
+                  _buildUserAvatar(),
+                  const SizedBox(width: 8),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        user?.name ?? 'John Doe',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                    const Text(
-                      'Admin',
-                      style: TextStyle(fontSize: 9, color: Color(0xFFCFD7E2)),
-                    ),
-                  ],
-                ),
-              ],
+                      const Text(
+                        'Admin',
+                        style: TextStyle(fontSize: 9, color: Color(0xFFCFD7E2)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -1110,6 +1274,377 @@ class _RightSidebarPanel extends StatelessWidget {
   }
 }
 
+class _ManageProfileScreen extends StatelessWidget {
+  const _ManageProfileScreen({
+    required this.controller,
+    required this.user,
+    required this.onDashboardTap,
+    required this.onManageCoursesTap,
+  });
+
+  final AcademyController controller;
+  final UserProfile? user;
+  final VoidCallback onDashboardTap;
+  final VoidCallback onManageCoursesTap;
+
+  String _firstName(UserProfile? profile) {
+    final String fullName = (profile?.name ?? 'John Doe').trim();
+    final List<String> parts = fullName.split(RegExp(r'\s+'));
+    return parts.isEmpty ? 'John' : parts.first;
+  }
+
+  String _lastName(UserProfile? profile) {
+    final String fullName = (profile?.name ?? 'John Doe').trim();
+    final List<String> parts = fullName.split(RegExp(r'\s+'));
+    return parts.length > 1 ? parts.last : 'Doe';
+  }
+
+  Widget _sectionCard({required Widget child}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFE7EBF2)),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x0C000000),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _labelField(String label, {String? initialValue, int maxLines = 1}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF2D3748),
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextFormField(
+          initialValue: initialValue,
+          maxLines: maxLines,
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(2),
+              borderSide: const BorderSide(color: Color(0xFFE1E7F0)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(2),
+              borderSide: const BorderSide(color: Color(0xFFE1E7F0)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(2),
+              borderSide: const BorderSide(color: Color(0xFF67C0D9)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final UserProfile? profile = user ?? controller.user;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Container(
+            height: 52,
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            color: Colors.white,
+            child: const Row(
+              children: <Widget>[
+                Icon(
+                  Icons.manage_accounts_outlined,
+                  size: 18,
+                  color: Color(0xFF2D3748),
+                ),
+                SizedBox(width: 8),
+                Text(
+                  'Manage profile',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF2D3748),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                flex: 7,
+                child: _sectionCard(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Text(
+                          'BASIC INFO',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF4F5E72),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: _labelField(
+                                'First name',
+                                initialValue: _firstName(profile),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _labelField(
+                                'Last name',
+                                initialValue: _lastName(profile),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        _labelField(
+                          'Email',
+                          initialValue: profile?.email ?? 'admin@example.com',
+                        ),
+                        const SizedBox(height: 12),
+                        _labelField(
+                          'Facebook link',
+                          initialValue: 'http://www.facebook.com/admin',
+                        ),
+                        const SizedBox(height: 12),
+                        _labelField(
+                          'Twitter link',
+                          initialValue: 'http://www.twitter.com/mobins',
+                        ),
+                        const SizedBox(height: 12),
+                        _labelField(
+                          'Linkedin link',
+                          initialValue: 'http://www.linkedin.com/admin',
+                        ),
+                        const SizedBox(height: 12),
+                        _labelField(
+                          'A short title about yourself',
+                          initialValue:
+                              'Adobe Certified Instructor & Adobe Certified Expert',
+                        ),
+                        const SizedBox(height: 12),
+                        _labelField(
+                          'Skills',
+                          initialValue:
+                              'Write your skill and click the enter button',
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Biography',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF2D3748),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(color: const Color(0xFFE1E7F0)),
+                            color: Colors.white,
+                          ),
+                          child: TextFormField(
+                            initialValue:
+                                'Sharing is who I am, and teaching is where I am at my best. I want to carry what I\'ve shown you into a bright future.',
+                            maxLines: 7,
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.all(12),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Photo (The image size should be any square image)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF2D3748),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: <Widget>[
+                            CircleAvatar(
+                              radius: 18,
+                              backgroundColor: const Color(0xFF3767F6),
+                              child: Text(
+                                (profile?.name ?? 'John Doe')
+                                    .trim()
+                                    .split(RegExp(r'\\s+'))
+                                    .map(
+                                      (String part) =>
+                                          part.isNotEmpty ? part[0] : '',
+                                    )
+                                    .take(2)
+                                    .join()
+                                    .toUpperCase(),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Container(
+                                height: 38,
+                                alignment: Alignment.centerLeft,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  border: Border.all(
+                                    color: const Color(0xFFE1E7F0),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Choose file',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF516075),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            SizedBox(
+                              height: 38,
+                              child: OutlinedButton(
+                                onPressed: () {},
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(
+                                    color: Color(0xFFE1E7F0),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                                child: const Text('Browse'),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 42,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Profile update is mocked for the frontend demo.',
+                                  ),
+                                ),
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF6E73F5),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            child: const Text('Update profile'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 5,
+                child: Column(
+                  children: <Widget>[
+                    _sectionCard(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            _labelField('Current password'),
+                            const SizedBox(height: 12),
+                            _labelField('New password'),
+                            const SizedBox(height: 12),
+                            _labelField('Confirm new password'),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 40,
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Password update is mocked for the frontend demo.',
+                                      ),
+                                    ),
+                                  );
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF42B5D6),
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                                child: const Text('Update password'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const SizedBox.shrink(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MobileDashboardPage extends StatelessWidget {
   const _MobileDashboardPage({required this.children});
 
@@ -1122,7 +1657,7 @@ class _MobileDashboardPage extends StatelessWidget {
 }
 
 class _LeftImageNavPanel extends StatelessWidget {
-  const _LeftImageNavPanel({required this.user, this.onClose});
+  _LeftImageNavPanel({required this.user, this.onClose});
 
   final UserProfile? user;
   final VoidCallback? onClose;
@@ -1162,77 +1697,88 @@ class _LeftImageNavPanel extends StatelessWidget {
     required bool active,
     bool showChevron = false,
     bool showBadge = false,
+    VoidCallback? onTap,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: ListTile(
-        dense: true,
-        minLeadingWidth: 32,
-        horizontalTitleGap: 10,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-        leading: _buildNavIcon(icon, active: active),
-        title: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-            color: active ? const Color(0xFF6E7CFB) : const Color(0xFF516075),
-          ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: Container(
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFFEAF0FF) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (showBadge)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF5D73),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text(
-                  '3',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+        child: ListTile(
+          dense: true,
+          minLeadingWidth: 36,
+          horizontalTitleGap: 12,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 2,
+          ),
+          leading: _buildNavIcon(icon, active: active),
+          title: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              color: active ? const Color(0xFF5E6FF4) : const Color(0xFF516075),
+            ),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (showBadge)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF5D73),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Text(
+                    '3',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-            if (showChevron) ...<Widget>[
-              const SizedBox(width: 6),
-              const Icon(
-                Icons.chevron_right,
-                size: 17,
-                color: Color(0xFFB1BAC8),
-              ),
+              if (showChevron) ...<Widget>[
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.keyboard_arrow_right_rounded,
+                  size: 18,
+                  color: Color(0xFFB1BAC8),
+                ),
+              ],
             ],
-          ],
+          ),
+          onTap: onTap,
         ),
-        onTap: () {},
       ),
     );
   }
 
-  List<_NavItem> get _items => <_NavItem>[
-    _NavItem('Dashboard', Icons.grid_view_rounded, active: true),
-    _NavItem('Courses', Icons.inbox_outlined, chevron: true),
-    _NavItem('Bootcamp', Icons.group_outlined, chevron: true),
-    _NavItem('Team training', Icons.view_list_outlined, chevron: true),
-    _NavItem('Tutor booking', Icons.event_note_outlined, chevron: true),
-    _NavItem('Ebook', Icons.menu_book_outlined, chevron: true),
-    _NavItem('Enrollments', Icons.hub_outlined),
-    _NavItem('Report', Icons.inventory_2_outlined),
-    _NavItem('Affiliate', Icons.bolt_outlined),
-    _NavItem('Users', Icons.people_outline, chevron: true),
-    _NavItem('Offline payment', Icons.payments_outlined),
-    _NavItem('Message', Icons.chat_bubble_outline),
-    _NavItem('Newsletter', Icons.mail_outline, chevron: true),
-    _NavItem('Contact', Icons.contacts_outlined, badge: true),
-    _NavItem('Blog', Icons.article_outlined, chevron: true),
-    _NavItem('Customer support', Icons.support_agent_outlined, chevron: true),
-    _NavItem('Addons', Icons.add_circle_outline),
-    _NavItem('Themes', Icons.brush_outlined),
-    _NavItem('Settings', Icons.tune_outlined, chevron: true),
+  final List<_NavItem> _items = <_NavItem>[
+    const _NavItem('Enrollments', Icons.hub_outlined),
+    const _NavItem('Report', Icons.inventory_2_outlined),
+    const _NavItem('Affiliate', Icons.bolt_outlined),
+    const _NavItem('Users', Icons.people_outline, chevron: true),
+    const _NavItem('Offline payment', Icons.payments_outlined),
+    const _NavItem('Message', Icons.chat_bubble_outline),
+    const _NavItem('Newsletter', Icons.mail_outline, chevron: true),
+    const _NavItem('Contact', Icons.contacts_outlined, badge: true),
+    const _NavItem('Blog', Icons.article_outlined, chevron: true),
+    const _NavItem(
+      'Customer support',
+      Icons.support_agent_outlined,
+      chevron: true,
+    ),
+    const _NavItem('Addons', Icons.add_circle_outline),
+    const _NavItem('Themes', Icons.brush_outlined),
+    const _NavItem('Settings', Icons.tune_outlined, chevron: true),
   ];
 
   Widget _buildHeader(BuildContext context) {

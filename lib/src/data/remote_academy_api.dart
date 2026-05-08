@@ -35,6 +35,7 @@ class RemoteAcademyApi implements AcademyApi {
       learningHours: payload['learningHours'] as int,
       completedCourses: payload['completedCourses'] as int,
       role: (payload['role'] as String?) ?? 'user',
+      photoUrl: payload['photoUrl'] as String?,
     );
   }
 
@@ -46,6 +47,20 @@ class RemoteAcademyApi implements AcademyApi {
     return items
         .map((dynamic item) => _courseFromJson(item as Map<String, dynamic>))
         .toList(growable: false);
+  }
+
+  @override
+  Future<Course> createCourse(Course course) async {
+    return course;
+  }
+
+  @override
+  Future<Lesson> createLesson({
+    required String courseId,
+    required Lesson lesson,
+  }) async {
+    // Stub implementation for future HTTP integration
+    return lesson;
   }
 
   @override
@@ -98,7 +113,8 @@ class RemoteAcademyApi implements AcademyApi {
   }
 
   Course _courseFromJson(Map<String, dynamic> json) {
-    final List<Lesson> lessons = (json['lessons'] as List<dynamic>)
+    final List<Lesson> lessons = (json['lessons'] as List<dynamic>? ??
+            <dynamic>[])
         .map((dynamic item) => _lessonFromJson(item as Map<String, dynamic>))
         .toList(growable: false);
 
@@ -108,19 +124,20 @@ class RemoteAcademyApi implements AcademyApi {
         .toList(growable: false);
 
     return Course(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      instructor: json['instructor'] as String,
-      category: json['category'] as String,
-      description: json['description'] as String,
+      id: (json['id'] as String?) ?? 'course-${json['title'] ?? 'untitled'}',
+      title: (json['title'] as String?) ?? 'Untitled course',
+      instructor: (json['instructor'] as String?) ?? 'Academy',
+      category: (json['category'] as String?) ?? 'General',
+      description: (json['description'] as String?) ?? '',
       lessons: lessons,
-      rating: (json['rating'] as num).toDouble(),
-      progress: (json['progress'] as num).toDouble(),
+      rating: (json['rating'] as num?)?.toDouble() ?? 0,
+      progress: (json['progress'] as num?)?.toDouble() ?? 0,
       imageUrl: json['imageUrl'] as String?,
       price: json['price'] as String?,
       sections: sections,
       liveClassAt:
-          json['liveClassAt'] == null
+          (json['liveClassAt'] as String?) == null ||
+                  (json['liveClassAt'] as String).isEmpty
               ? null
               : DateTime.parse(json['liveClassAt'] as String),
       liveClassUrl: json['liveClassUrl'] as String?,
@@ -130,7 +147,7 @@ class RemoteAcademyApi implements AcademyApi {
   Lesson _lessonFromJson(Map<String, dynamic> json) {
     return Lesson(
       id: (json['id'] as String?) ?? 'lesson-${json['title']}',
-      title: json['title'] as String,
+      title: (json['title'] as String?) ?? 'Untitled lesson',
       durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 0,
     );
   }
@@ -138,7 +155,7 @@ class RemoteAcademyApi implements AcademyApi {
   CourseSection _sectionFromJson(Map<String, dynamic> json) {
     return CourseSection(
       id: (json['id'] as String?) ?? 'section-${json['title']}',
-      title: json['title'] as String,
+      title: (json['title'] as String?) ?? 'Untitled section',
       durationLabel: (json['durationLabel'] as String?) ?? '00:00:00',
       lessons: (json['lessons'] as List<dynamic>? ?? <dynamic>[])
           .map((dynamic item) => _lessonFromJson(item as Map<String, dynamic>))
@@ -148,20 +165,22 @@ class RemoteAcademyApi implements AcademyApi {
 
   Bundle _bundleFromJson(Map<String, dynamic> json) {
     return Bundle(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      price: json['price'] as String,
-      imageUrl: json['imageUrl'] as String,
+      id: (json['id'] as String?) ?? 'bundle-${json['title'] ?? 'untitled'}',
+      title: (json['title'] as String?) ?? 'Untitled bundle',
+      price: (json['price'] as String?) ?? 'Free',
+      imageUrl: (json['imageUrl'] as String?) ?? '',
     );
   }
 
   ScheduleItem _scheduleFromJson(Map<String, dynamic> json) {
     return ScheduleItem(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      courseTitle: json['courseTitle'] as String,
-      startAt: DateTime.parse(json['startAt'] as String),
-      durationMinutes: json['durationMinutes'] as int,
+      id: (json['id'] as String?) ?? 'schedule-${json['title'] ?? 'item'}',
+      title: (json['title'] as String?) ?? 'Untitled schedule item',
+      courseTitle: (json['courseTitle'] as String?) ?? 'Course',
+      startAt:
+          DateTime.tryParse((json['startAt'] as String?) ?? '') ??
+          DateTime.now(),
+      durationMinutes: (json['durationMinutes'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -177,6 +196,42 @@ class RemoteAcademyApi implements AcademyApi {
     return items
         .map((dynamic item) => _userFromJson(item as Map<String, dynamic>))
         .toList(growable: false);
+  }
+
+  @override
+  Future<UserProfile> createStudent({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+  }) async {
+    // Stub implementation for future HTTP integration
+    return UserProfile(
+      id: 'u-${DateTime.now().millisecondsSinceEpoch}',
+      name: '$firstName $lastName',
+      email: email,
+      learningHours: 0,
+      completedCourses: 0,
+      role: 'user',
+    );
+  }
+
+  @override
+  Future<bool> enrollStudent({
+    required String userId,
+    required String courseId,
+  }) async {
+    await http.post(
+      _baseUri.resolve('/admin/enroll-student'),
+      headers: <String, String>{
+        'Content-Type': 'application/json; charset=utf-8',
+      },
+      body: jsonEncode(<String, String>{
+        'userId': userId,
+        'courseId': courseId,
+      }),
+    );
+    return true;
   }
 
   @override

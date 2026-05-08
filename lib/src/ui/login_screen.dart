@@ -14,7 +14,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController(
-    text: 'student@academy.app',
+    text: 'student@academy.com',
   );
   final TextEditingController _passwordController = TextEditingController(
     text: '12345',
@@ -63,13 +63,19 @@ class _LoginScreenState extends State<LoginScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Center(
-                            child: CircleAvatar(
-                              radius: 44,
-                              backgroundColor: const Color(0xFFE7EBEF),
-                              child: Image.asset(
-                                'assets/logo.png',
-                                width: 44,
-                                height: 44,
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                              ),
+                              child: ClipOval(
+                                child: Image.asset(
+                                  'assets/logo.png',
+                                  width: 36,
+                                  height: 36,
+                                  fit: BoxFit.cover,
+                                ),
                               ),
                             ),
                           ),

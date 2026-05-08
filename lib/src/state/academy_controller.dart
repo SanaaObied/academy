@@ -108,6 +108,226 @@ class AcademyController extends ChangeNotifier {
     }
   }
 
+  Future<Course> createCourse({
+    required String title,
+    required String category,
+    required String courseType,
+    required String level,
+    required String language,
+    required bool isFreeCourse,
+    required String price,
+    required bool limitedTime,
+    required String months,
+  }) async {
+    if (!isAuthenticated) {
+      throw Exception('You need to sign in before creating a course.');
+    }
+
+    _setLoading(true);
+    try {
+      errorMessage = null;
+      final String normalizedPrice =
+          isFreeCourse
+              ? 'Free'
+              : (price.trim().isEmpty
+                  ? '\$0'
+                  : (price.trim().startsWith('\$')
+                      ? price.trim()
+                      : '\$${price.trim()}'));
+
+      final Course draftCourse = Course(
+        id: 'c-${DateTime.now().millisecondsSinceEpoch}',
+        title: title.trim(),
+        instructor: user?.name ?? 'Admin',
+        category: category,
+        description:
+            '$courseType course | $level | $language${limitedTime && months.trim().isNotEmpty ? ' | $months month access' : ''}',
+        lessons: <Lesson>[],
+        rating: 0,
+        progress: 0,
+        price: normalizedPrice,
+      );
+
+      final Course createdCourse = await _api.createCourse(draftCourse);
+      courses = <Course>[createdCourse, ...courses];
+      notifyListeners();
+      return createdCourse;
+    } catch (error) {
+      errorMessage = error.toString().replaceFirst('Exception: ', '');
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<Lesson> addLesson({
+    required String courseId,
+    required String title,
+    required String type,
+    required String section,
+    required String videoUrl,
+    required String duration,
+    required String thumbnailUrl,
+    required String captionUrl,
+    required String summary,
+    required bool isFree,
+  }) async {
+    if (!isAuthenticated) {
+      throw Exception('You need to sign in before adding a lesson.');
+    }
+
+    _setLoading(true);
+    try {
+      errorMessage = null;
+
+      // Parse duration (format: "HH:MM:SS")
+      int durationMinutes = 0;
+      try {
+        final List<String> parts = duration.split(':');
+        if (parts.length == 3) {
+          final int hours = int.tryParse(parts[0]) ?? 0;
+          final int minutes = int.tryParse(parts[1]) ?? 0;
+          durationMinutes = (hours * 60) + minutes;
+        }
+      } catch (_) {
+        // Default to 0 if parsing fails
+      }
+
+      final Lesson newLesson = Lesson(
+        id: 'l-${DateTime.now().millisecondsSinceEpoch}',
+        title: title.trim(),
+        durationMinutes: durationMinutes,
+        type: type,
+        section: section,
+        videoUrl: videoUrl.trim(),
+        thumbnailUrl: thumbnailUrl.trim(),
+        captionUrl: captionUrl.trim(),
+        summary: summary.trim(),
+        isFree: isFree,
+      );
+
+      final Lesson createdLesson = await _api.createLesson(
+        courseId: courseId,
+        lesson: newLesson,
+      );
+
+      // Update the course lessons
+      final int courseIndex = courses.indexWhere(
+        (Course c) => c.id == courseId,
+      );
+      if (courseIndex >= 0) {
+        final Course oldCourse = courses[courseIndex];
+        final Course updatedCourse = Course(
+          id: oldCourse.id,
+          title: oldCourse.title,
+          instructor: oldCourse.instructor,
+          category: oldCourse.category,
+          description: oldCourse.description,
+          lessons: <Lesson>[createdLesson, ...oldCourse.lessons],
+          rating: oldCourse.rating,
+          progress: oldCourse.progress,
+          imageUrl: oldCourse.imageUrl,
+          price: oldCourse.price,
+          sections: oldCourse.sections,
+          liveClassAt: oldCourse.liveClassAt,
+          liveClassUrl: oldCourse.liveClassUrl,
+        );
+        courses[courseIndex] = updatedCourse;
+        notifyListeners();
+      }
+
+      return createdLesson;
+    } catch (error) {
+      errorMessage = error.toString().replaceFirst('Exception: ', '');
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<UserProfile> addStudent({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+  }) async {
+    if (!isAuthenticated) {
+      throw Exception('You need to sign in before adding a student.');
+    }
+
+    _setLoading(true);
+    try {
+      errorMessage = null;
+
+      if (firstName.trim().isEmpty) {
+        throw Exception('First name is required.');
+      }
+      if (email.trim().isEmpty) {
+        throw Exception('Email is required.');
+      }
+      if (password.trim().isEmpty) {
+        throw Exception('Password is required.');
+      }
+
+      final UserProfile newStudent = await _api.createStudent(
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim(),
+        password: password,
+      );
+
+      notifyListeners();
+      return newStudent;
+    } catch (error) {
+      errorMessage = error.toString().replaceFirst('Exception: ', '');
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<List<UserProfile>> fetchAllUsers() async {
+    if (!isAuthenticated) {
+      throw Exception('You need to sign in before loading users.');
+    }
+
+    _setLoading(true);
+    try {
+      errorMessage = null;
+      return await _api.fetchAllUsers();
+    } catch (error) {
+      errorMessage = error.toString().replaceFirst('Exception: ', '');
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> enrollStudent({
+    required String userId,
+    required String courseId,
+  }) async {
+    if (!isAuthenticated) {
+      throw Exception('You need to sign in before enrolling a student.');
+    }
+
+    _setLoading(true);
+    try {
+      errorMessage = null;
+      final bool result = await _api.enrollStudent(
+        userId: userId,
+        courseId: courseId,
+      );
+      notifyListeners();
+      return result;
+    } catch (error) {
+      errorMessage = error.toString().replaceFirst('Exception: ', '');
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   Future<void> _loadDashboard() async {
     final List<dynamic> result = await Future.wait<dynamic>(<Future<dynamic>>[
       _api.fetchCourses(),

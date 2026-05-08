@@ -6,11 +6,26 @@ abstract class AcademyApi {
 
   // Courses & Learning
   Future<List<Course>> fetchCourses();
+  Future<Course> createCourse(Course course);
+  Future<Lesson> createLesson({
+    required String courseId,
+    required Lesson lesson,
+  });
   Future<List<Bundle>> fetchBundles();
   Future<List<ScheduleItem>> fetchSchedule();
 
   // User Management
   Future<List<UserProfile>> fetchAllUsers();
+  Future<UserProfile> createStudent({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+  });
+  Future<bool> enrollStudent({
+    required String userId,
+    required String courseId,
+  });
   Future<bool> updateUserRole(String userId, String role);
   Future<bool> deactivateUser(String userId);
 
