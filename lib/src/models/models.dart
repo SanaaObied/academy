@@ -44,6 +44,7 @@ class Course {
     required this.title,
     required this.instructor,
     required this.category,
+    required this.subcategory,
     required this.description,
     required this.lessons,
     required this.rating,
@@ -59,6 +60,7 @@ class Course {
   final String title;
   final String instructor;
   final String category;
+  final String subcategory;
   final String description;
   final List<Lesson> lessons;
   final double rating;

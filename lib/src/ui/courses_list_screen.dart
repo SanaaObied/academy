@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../models/models.dart';
 import '../state/academy_controller.dart';
+import 'course_detail_screen.dart';
 
 class CoursesListScreen extends StatefulWidget {
   const CoursesListScreen({
@@ -541,7 +542,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                 dividerThickness: 0.8,
                                 showCheckboxColumn: false,
                                 headingRowColor:
-                                    MaterialStateProperty.all<Color>(
+                                    const WidgetStatePropertyAll<Color>(
                                       Colors.white,
                                     ),
                                 columns: const <DataColumn>[
@@ -572,7 +573,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                           course.price ?? 'Free';
 
                                       return DataRow(
-                                        color: MaterialStateProperty.all<Color>(
+                                        color: WidgetStatePropertyAll<Color>(
                                           index.isEven
                                               ? const Color(0xFFF7F7F8)
                                               : Colors.white,
@@ -580,28 +581,60 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                         cells: <DataCell>[
                                           DataCell(Text('${index + 1}')),
                                           DataCell(
-                                            Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: <Widget>[
-                                                Text(
-                                                  course.title,
-                                                  style: const TextStyle(
-                                                    color: Color(0xFF6E7CFB),
-                                                    fontWeight: FontWeight.w600,
+                                            InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                              onTap: () {
+                                                debugPrint(
+                                                  'Opened category course detail: ${course.title}, image=${course.imageUrl ?? ''}',
+                                                );
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute<void>(
+                                                    builder:
+                                                        (
+                                                          BuildContext context,
+                                                        ) => CourseDetailScreen(
+                                                          controller:
+                                                              widget.controller,
+                                                          course: course,
+                                                        ),
                                                   ),
+                                                );
+                                              },
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 4,
+                                                    ),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: <Widget>[
+                                                    Text(
+                                                      course.title,
+                                                      style: const TextStyle(
+                                                        color: Color(
+                                                          0xFF6E7CFB,
+                                                        ),
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      'Instructor: ${course.instructor}',
+                                                      style: const TextStyle(
+                                                        fontSize: 11,
+                                                        color: Color(
+                                                          0xFF9CA3AF,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  'Instructor: ${course.instructor}',
-                                                  style: const TextStyle(
-                                                    fontSize: 11,
-                                                    color: Color(0xFF9CA3AF),
-                                                  ),
-                                                ),
-                                              ],
+                                              ),
                                             ),
                                           ),
                                           DataCell(

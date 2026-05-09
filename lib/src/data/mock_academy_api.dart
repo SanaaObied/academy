@@ -39,6 +39,7 @@ class MockAcademyApi implements AcademyApi {
         title: 'Complete Blender Creator: Learn 3D Modelling',
         instructor: 'John Doe',
         category: '3D Design',
+        subcategory: 'Blender',
         description:
             'Create 3D assets and scenes with a project-based workflow.',
         lessons: <Lesson>[
@@ -131,6 +132,7 @@ class MockAcademyApi implements AcademyApi {
         title: 'Adobe Illustrator CC - Essentials',
         instructor: 'Rosalie Ruth',
         category: 'Graphic Design',
+        subcategory: 'Adobe Illustrator',
         description: 'Learn the core Illustrator tools from scratch.',
         lessons: <Lesson>[
           Lesson(id: 'l-ai-1', title: 'Workspace Basics', durationMinutes: 35),
@@ -148,6 +150,7 @@ class MockAcademyApi implements AcademyApi {
         title: 'Complete Guitar Lessons System',
         instructor: 'John Doe',
         category: 'Music',
+        subcategory: 'Guitar',
         description: 'Step-by-step guitar program for beginners.',
         lessons: <Lesson>[
           Lesson(id: 'l-g-1', title: 'Chord Basics', durationMinutes: 28),
@@ -165,6 +168,7 @@ class MockAcademyApi implements AcademyApi {
         title: 'WordPress Theme Development with Bootstrap',
         instructor: 'John Doe',
         category: 'Web Design',
+        subcategory: 'WordPress',
         description: 'Build modern WordPress themes with Bootstrap framework.',
         lessons: <Lesson>[
           Lesson(id: 'l-wp-1', title: 'Theme Setup', durationMinutes: 30),

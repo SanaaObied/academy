@@ -3,6 +3,15 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/academy_controller.dart';
 import 'course_detail_screen.dart';
+import 'bundle_detail_screen.dart';
+
+String _formatPrice(String? price) {
+  final String value = (price ?? 'Free').trim();
+  if (value.isEmpty || value.toLowerCase() == 'free') {
+    return 'Free';
+  }
+  return value.startsWith(r'$') ? value : '\$$value';
+}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.controller});
@@ -15,6 +24,187 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
+  _CourseFilterSelection _activeFilter = const _CourseFilterSelection();
+
+  List<Course> _baseCoursesForTab(int tabIndex) {
+    if (tabIndex == 1) {
+      return widget.controller.courses
+          .where((Course c) => widget.controller.isEnrolled(c.id))
+          .toList(growable: false);
+    }
+    if (tabIndex == 2) {
+      return widget.controller.courses
+          .where((Course c) => widget.controller.isWishlisted(c.id))
+          .toList(growable: false);
+    }
+    return widget.controller.courses;
+  }
+
+  String _tabLabel(int tabIndex) {
+    if (tabIndex == 1) {
+      return 'My Course';
+    }
+    if (tabIndex == 2) {
+      return 'Wishlist';
+    }
+    return 'Home';
+  }
+
+  String _courseLevel(Course course) {
+    final String description = course.description.toLowerCase();
+    if (description.contains('advanced')) {
+      return 'Advanced';
+    }
+    if (description.contains('intermediate')) {
+      return 'Intermediate';
+    }
+    if (description.contains('beginner')) {
+      return 'Beginner';
+    }
+
+    if (course.lessons.length >= 6) {
+      return 'Advanced';
+    }
+    if (course.lessons.length >= 4) {
+      return 'Intermediate';
+    }
+    return 'Beginner';
+  }
+
+  String _courseLanguage(Course course) {
+    final String description = course.description;
+    final List<String> knownLanguages = <String>[
+      'Arabic',
+      'Bangla',
+      'Bulgarian',
+      'English',
+      'Franais',
+      'Norwegian',
+      'Portugues',
+      'Romanian',
+      'Russian',
+      'Spanish',
+      'Taglish',
+      'Trke',
+      'Vietnamese',
+    ];
+
+    for (final String language in knownLanguages) {
+      if (description.toLowerCase().contains(language.toLowerCase())) {
+        return language;
+      }
+    }
+    return 'English';
+  }
+
+  bool _matchesRating(Course course, String ratingFilter) {
+    if (ratingFilter == 'All Rating') {
+      return true;
+    }
+    if (ratingFilter == '1 Star & Up') {
+      return course.rating >= 1;
+    }
+    if (ratingFilter == '2 Stars & Up') {
+      return course.rating >= 2;
+    }
+    if (ratingFilter == '3 Stars & Up') {
+      return course.rating >= 3;
+    }
+    if (ratingFilter == '4 Stars & Up') {
+      return course.rating >= 4;
+    }
+    if (ratingFilter == '5 Stars') {
+      return course.rating >= 5;
+    }
+    return true;
+  }
+
+  List<Course> _applyFilter(
+    List<Course> courses,
+    _CourseFilterSelection filter,
+  ) {
+    return courses
+        .where((Course course) {
+          if (filter.category != 'All Category' &&
+              course.category != filter.category) {
+            return false;
+          }
+          if (filter.subcategory != 'All Sub-Category' &&
+              course.subcategory != filter.subcategory) {
+            return false;
+          }
+
+          final bool isFree =
+              course.price == null ||
+              course.price!.trim().isEmpty ||
+              course.price!.trim().toLowerCase() == 'free';
+          if (filter.pricing == 'Free' && !isFree) {
+            return false;
+          }
+          if (filter.pricing == 'Paid' && isFree) {
+            return false;
+          }
+
+          if (filter.level != 'All Level' &&
+              _courseLevel(course) != filter.level) {
+            return false;
+          }
+          if (filter.language != 'All Language' &&
+              _courseLanguage(course) != filter.language) {
+            return false;
+          }
+          if (!_matchesRating(course, filter.rating)) {
+            return false;
+          }
+          return true;
+        })
+        .toList(growable: false);
+  }
+
+  Future<void> _openFilterSheet() async {
+    debugPrint('Open filter from tab: ${_tabLabel(_currentIndex)}');
+    final List<Course> baseCourses = _baseCoursesForTab(_currentIndex);
+    final _CourseFilterSelection? selected =
+        await showModalBottomSheet<_CourseFilterSelection>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (BuildContext context) {
+            return _CourseFilterSheet(
+              initialFilter: _activeFilter,
+              courses: baseCourses,
+            );
+          },
+        );
+
+    if (!mounted || selected == null) {
+      return;
+    }
+
+    final List<Course> filteredCourses = _applyFilter(baseCourses, selected);
+    debugPrint(
+      'Applied filter: category=${selected.category}, subcategory=${selected.subcategory}, pricing=${selected.pricing}, level=${selected.level}, language=${selected.language}, rating=${selected.rating}',
+    );
+    debugPrint('Filtered courses count: ${filteredCourses.length}');
+    for (final Course course in filteredCourses) {
+      debugPrint('Filtered image: ${course.imageUrl ?? ''}');
+    }
+
+    setState(() {
+      _activeFilter = selected;
+    });
+
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder:
+            (BuildContext context) => _FilteredCoursesScreen(
+              controller: widget.controller,
+              title: _tabLabel(_currentIndex),
+              courses: filteredCourses,
+            ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,9 +222,9 @@ class _HomeScreenState extends State<HomeScreen> {
           backgroundColor: const Color(0xFFEFF2F5),
           body: SafeArea(child: pages[_currentIndex]),
           floatingActionButton:
-              _currentIndex == 0 || _currentIndex == 1
+              _currentIndex <= 2
                   ? FloatingActionButton(
-                    onPressed: () {},
+                    onPressed: _openFilterSheet,
                     backgroundColor: const Color(0xFF364A63),
                     child: const Icon(Icons.tune, color: Colors.white),
                   )
@@ -76,6 +266,435 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+class _CourseFilterSelection {
+  const _CourseFilterSelection({
+    this.category = 'All Category',
+    this.subcategory = 'All Sub-Category',
+    this.pricing = 'All Price',
+    this.level = 'All Level',
+    this.language = 'All Language',
+    this.rating = 'All Rating',
+  });
+
+  final String category;
+  final String subcategory;
+  final String pricing;
+  final String level;
+  final String language;
+  final String rating;
+
+  _CourseFilterSelection copyWith({
+    String? category,
+    String? subcategory,
+    String? pricing,
+    String? level,
+    String? language,
+    String? rating,
+  }) {
+    return _CourseFilterSelection(
+      category: category ?? this.category,
+      subcategory: subcategory ?? this.subcategory,
+      pricing: pricing ?? this.pricing,
+      level: level ?? this.level,
+      language: language ?? this.language,
+      rating: rating ?? this.rating,
+    );
+  }
+}
+
+class _CourseFilterSheet extends StatefulWidget {
+  const _CourseFilterSheet({
+    required this.initialFilter,
+    required this.courses,
+  });
+
+  final _CourseFilterSelection initialFilter;
+  final List<Course> courses;
+
+  @override
+  State<_CourseFilterSheet> createState() => _CourseFilterSheetState();
+}
+
+class _CourseFilterSheetState extends State<_CourseFilterSheet> {
+  late _CourseFilterSelection _selected;
+
+  static const List<String> _pricingOptions = <String>[
+    'All Price',
+    'Free',
+    'Paid',
+  ];
+  static const List<String> _levelOptions = <String>[
+    'All Level',
+    'Beginner',
+    'Intermediate',
+    'Advanced',
+  ];
+  static const List<String> _languageOptions = <String>[
+    'All Language',
+    'Arabic',
+    'Bangla',
+    'Bulgarian',
+    'English',
+    'Franais',
+    'Norwegian',
+    'Portugues',
+    'Romanian',
+    'Russian',
+    'Spanish',
+    'Taglish',
+    'Trke',
+    'Vietnamese',
+  ];
+  static const List<String> _ratingOptions = <String>[
+    'All Rating',
+    '1 Star & Up',
+    '2 Stars & Up',
+    '3 Stars & Up',
+    '4 Stars & Up',
+    '5 Stars',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = widget.initialFilter;
+  }
+
+  List<String> _categoryOptions() {
+    final Set<String> unique =
+        widget.courses
+            .map((Course c) => c.category)
+            .where((String category) => category.trim().isNotEmpty)
+            .toSet();
+    final List<String> categories = unique.toList()..sort();
+    return <String>['All Category', ...categories];
+  }
+
+  List<String> _subcategoryOptions() {
+    final Iterable<Course> source =
+        _selected.category == 'All Category'
+            ? widget.courses
+            : widget.courses.where(
+              (Course c) => c.category == _selected.category,
+            );
+    final Set<String> unique =
+        source
+            .map((Course c) => c.subcategory)
+            .where((String subcategory) => subcategory.trim().isNotEmpty)
+            .toSet();
+    final List<String> subcategories = unique.toList()..sort();
+    return <String>['All Sub-Category', ...subcategories];
+  }
+
+  Widget _fieldLabel(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 31 / 2,
+          fontWeight: FontWeight.w500,
+          color: Color(0xFF1D2433),
+        ),
+      ),
+    );
+  }
+
+  Widget _dropdownField({
+    required String value,
+    required List<String> options,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return DropdownButtonFormField<String>(
+      value: options.contains(value) ? value : options.first,
+      decoration: InputDecoration(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
+        filled: true,
+        fillColor: const Color(0xFFF8F8F8),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFE2E2E2)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFE2E2E2)),
+        ),
+      ),
+      style: const TextStyle(
+        fontSize: 28 / 2,
+        fontWeight: FontWeight.w400,
+        color: Color(0xFF3D3D3D),
+      ),
+      icon: const Icon(Icons.keyboard_arrow_down_rounded),
+      items: options
+          .map(
+            (String item) =>
+                DropdownMenuItem<String>(value: item, child: Text(item)),
+          )
+          .toList(growable: false),
+      onChanged: onChanged,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<String> categories = _categoryOptions();
+    final List<String> subcategories = _subcategoryOptions();
+
+    return SafeArea(
+      child: Container(
+        height: MediaQuery.sizeOf(context).height * 0.88,
+        decoration: const BoxDecoration(
+          color: Color(0xFFEFF2F5),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          child: Column(
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  const Expanded(
+                    child: Text(
+                      'Filter Courses',
+                      style: TextStyle(
+                        fontSize: 36 / 2,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF1D2433),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(
+                      Icons.cancel_outlined,
+                      color: Color(0xFF888888),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView(
+                  children: <Widget>[
+                    _fieldLabel('Category'),
+                    _dropdownField(
+                      value: _selected.category,
+                      options: categories,
+                      onChanged: (String? value) {
+                        if (value == null) return;
+                        setState(() {
+                          _selected = _selected.copyWith(
+                            category: value,
+                            subcategory: 'All Sub-Category',
+                          );
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _fieldLabel('Sub Category'),
+                    _dropdownField(
+                      value: _selected.subcategory,
+                      options: subcategories,
+                      onChanged: (String? value) {
+                        if (value == null) return;
+                        setState(() {
+                          _selected = _selected.copyWith(subcategory: value);
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _fieldLabel('Pricing'),
+                    _dropdownField(
+                      value: _selected.pricing,
+                      options: _pricingOptions,
+                      onChanged: (String? value) {
+                        if (value == null) return;
+                        setState(() {
+                          _selected = _selected.copyWith(pricing: value);
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _fieldLabel('Level'),
+                    _dropdownField(
+                      value: _selected.level,
+                      options: _levelOptions,
+                      onChanged: (String? value) {
+                        if (value == null) return;
+                        setState(() {
+                          _selected = _selected.copyWith(level: value);
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _fieldLabel('Language'),
+                    _dropdownField(
+                      value: _selected.language,
+                      options: _languageOptions,
+                      onChanged: (String? value) {
+                        if (value == null) return;
+                        setState(() {
+                          _selected = _selected.copyWith(language: value);
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _fieldLabel('Rating'),
+                    _dropdownField(
+                      value: _selected.rating,
+                      options: _ratingOptions,
+                      onChanged: (String? value) {
+                        if (value == null) return;
+                        setState(() {
+                          _selected = _selected.copyWith(rating: value);
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              setState(() {
+                                _selected = const _CourseFilterSelection();
+                              });
+                            },
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(46),
+                              side: const BorderSide(color: Color(0xFFD8D8D8)),
+                              backgroundColor: const Color(0xFFF8F8F8),
+                              foregroundColor: const Color(0xFF1D1D1D),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: const Text('Reset'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed:
+                                () => Navigator.of(context).pop(_selected),
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(46),
+                              backgroundColor: const Color(0xFF6C4CF0),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            child: const Text('Filter'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilteredCoursesScreen extends StatelessWidget {
+  const _FilteredCoursesScreen({
+    required this.controller,
+    required this.title,
+    required this.courses,
+  });
+
+  final AcademyController controller;
+  final String title;
+  final List<Course> courses;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFEFF2F5),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+              child: Row(
+                children: <Widget>[
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back, size: 28),
+                  ),
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Image(
+                      image: AssetImage('assets/logo.png'),
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'academy',
+                    style: TextStyle(
+                      fontSize: 43 / 2,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF14162C),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 10),
+              child: Text(
+                '$title - Showing ${courses.length} Courses',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF111111),
+                ),
+              ),
+            ),
+            Expanded(
+              child:
+                  courses.isEmpty
+                      ? const Center(
+                        child: Text(
+                          'No courses found for this filter.',
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: Color(0xFF6E6E6E),
+                          ),
+                        ),
+                      )
+                      : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+                        itemCount: courses.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (BuildContext context, int index) {
+                          return _SearchResultCourseCard(
+                            course: courses[index],
+                            controller: controller,
+                          );
+                        },
+                      ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _HomeTab extends StatelessWidget {
   const _HomeTab({required this.controller});
 
@@ -84,12 +703,12 @@ class _HomeTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final double viewportWidth = MediaQuery.sizeOf(context).width;
-    final double courseCardWidth = (viewportWidth * 0.58).clamp(180.0, 280.0);
-    final double bundleCardWidth = (viewportWidth * 0.68).clamp(210.0, 320.0);
-    final double courseImageHeight = courseCardWidth * 0.63;
-    final double bundleImageHeight = bundleCardWidth * 0.38;
-    final double topCourseSectionHeight = courseCardWidth * 1.35;
-    final double bundlesSectionHeight = bundleCardWidth * 0.86;
+    final double courseCardWidth = (viewportWidth * 0.42).clamp(110.0, 160.0);
+    final double bundleCardWidth = (viewportWidth * 0.48).clamp(120.0, 180.0);
+    final double courseImageHeight = courseCardWidth * 0.52;
+    final double bundleImageHeight = bundleCardWidth * 0.48;
+    final double topCourseSectionHeight = courseCardWidth * 1.12;
+    final double bundlesSectionHeight = bundleCardWidth * 0.96;
 
     final List<Course> topCourses = controller.courses
         .take(4)
@@ -134,7 +753,7 @@ class _HomeTab extends StatelessWidget {
       children: <Widget>[
         Container(
           color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(14, 14, 10, 10),
+          padding: const EdgeInsets.fromLTRB(10, 10, 8, 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
@@ -180,7 +799,7 @@ class _HomeTab extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         _SectionHeader(
           title: 'Top Course',
           actionLabel: 'All courses',
@@ -200,9 +819,9 @@ class _HomeTab extends StatelessWidget {
           height: topCourseSectionHeight,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             itemCount: topCourses.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
             itemBuilder: (BuildContext context, int index) {
               final Course course = topCourses[index];
               return _CourseCard(
@@ -214,32 +833,55 @@ class _HomeTab extends StatelessWidget {
             },
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         _SectionHeader(
           title: 'Bundles',
           actionLabel: 'All bundles',
-          onTap: () => debugPrint('All bundles tapped'),
+          onTap: () {
+            debugPrint('All bundles tapped');
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder:
+                    (BuildContext context) =>
+                        _AllBundlesScreen(controller: controller),
+              ),
+            );
+          },
         ),
         SizedBox(
           height: bundlesSectionHeight,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             itemCount: topBundles.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (BuildContext context, int index) {
               return _BundleCard(
                 bundle: topBundles[index],
                 cardWidth: bundleCardWidth,
                 imageHeight: bundleImageHeight,
-                onTap:
-                    () =>
-                        debugPrint('Opened bundle: ${topBundles[index].title}'),
+                onTap: () async {
+                  final String imageUrl = topBundles[index].imageUrl;
+                  debugPrint('Selected bundle image UI/UX: $imageUrl');
+                  await precacheImage(NetworkImage(imageUrl), context);
+                  if (!context.mounted) {
+                    return;
+                  }
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder:
+                          (BuildContext context) => BundleDetailScreen(
+                            controller: controller,
+                            bundle: topBundles[index],
+                          ),
+                    ),
+                  );
+                },
               );
             },
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         _SectionHeader(
           title: 'Course Categories',
           actionLabel: 'All courses',
@@ -263,11 +905,14 @@ class _HomeTab extends StatelessWidget {
         ListView.separated(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           itemCount: categories.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (BuildContext context, int index) {
-            return _CategoryRowCard(category: categories[index]);
+            return _CategoryRowCard(
+              controller: controller,
+              category: categories[index],
+            );
           },
         ),
         const SizedBox(height: 16),
@@ -290,13 +935,13 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final bool compact = constraints.maxWidth < 430;
-          final double titleSize = compact ? 34 : 42;
-          final double actionSize = compact ? 14 : 18;
-          final double iconSize = compact ? 24 : 28;
+          final double titleSize = compact ? 24 : 28;
+          final double actionSize = compact ? 11 : 13;
+          final double iconSize = compact ? 18 : 20;
 
           return Row(
             children: <Widget>[
@@ -372,8 +1017,9 @@ class _CourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
       onTap: () {
+        debugPrint('Opened course detail: ${course.title}');
         Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder:
@@ -384,10 +1030,10 @@ class _CourseCard extends StatelessWidget {
       },
       child: Container(
         width: cardWidth,
-        padding: const EdgeInsets.all(11),
+        padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFF0F0F0)),
           boxShadow: <BoxShadow>[
             BoxShadow(
@@ -401,7 +1047,7 @@ class _CourseCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               child: SizedBox(
                 height: imageHeight,
                 width: double.infinity,
@@ -420,23 +1066,23 @@ class _CourseCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 11),
+            const SizedBox(height: 6),
             Text(
               course.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 16,
-                height: 1.24,
+                fontSize: 13,
+                height: 1.18,
                 fontWeight: FontWeight.w500,
                 color: Color(0xFF1F1F1F),
               ),
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: 6),
             Row(
               children: <Widget>[
                 CircleAvatar(
-                  radius: 9,
+                  radius: 7,
                   backgroundColor: const Color(0xFF4676D7),
                   child: Text(
                     course.instructor.isEmpty
@@ -444,26 +1090,26 @@ class _CourseCard extends StatelessWidget {
                         : course.instructor.characters.first.toUpperCase(),
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 9,
+                      fontSize: 8,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                const SizedBox(width: 7),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     course.instructor,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 10,
                       color: Color(0xFF767676),
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Row(
               children: <Widget>[
                 ...List<Widget>.generate(
@@ -471,14 +1117,14 @@ class _CourseCard extends StatelessWidget {
                   (int i) => Icon(
                     i < course.rating.round() ? Icons.star : Icons.star_border,
                     color: const Color(0xFFF3C623),
-                    size: 16,
+                    size: 11,
                   ),
                 ),
                 const Spacer(),
                 Text(
-                  course.price ?? 'Free',
+                  _formatPrice(course.price),
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF1F1F1F),
                   ),
@@ -512,45 +1158,48 @@ class _BundleCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: cardWidth,
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
-              child: SizedBox(
-                height: imageHeight,
-                width: double.infinity,
-                child: Image.network(
-                  bundle.imageUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder:
-                      (_, __, ___) => Container(
-                        color: const Color(0xFFE5E7EB),
-                        child: const Icon(
-                          Icons.image,
-                          color: Color(0xFF7B7B7B),
+              child: Hero(
+                tag: 'bundle-${bundle.id}',
+                child: SizedBox(
+                  height: imageHeight,
+                  width: double.infinity,
+                  child: Image.network(
+                    bundle.imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder:
+                        (_, __, ___) => Container(
+                          color: const Color(0xFFE5E7EB),
+                          child: const Icon(
+                            Icons.image,
+                            color: Color(0xFF7B7B7B),
+                          ),
                         ),
-                      ),
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               bundle.title,
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 14,
+                fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: Color(0xFF1F1F1F),
               ),
             ),
-            const Spacer(),
+            const SizedBox(height: 8),
             Row(
               children: <Widget>[
                 ...List<Widget>.generate(
@@ -558,14 +1207,14 @@ class _BundleCard extends StatelessWidget {
                   (int i) => const Icon(
                     Icons.star_border,
                     color: Color(0xFFF3C623),
-                    size: 16,
+                    size: 11,
                   ),
                 ),
                 const Spacer(),
                 Text(
-                  bundle.price,
+                  _formatPrice(bundle.price),
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -591,23 +1240,31 @@ class _CategoryItemData {
 }
 
 class _CategoryRowCard extends StatelessWidget {
-  const _CategoryRowCard({required this.category});
+  const _CategoryRowCard({required this.controller, required this.category});
 
+  final AcademyController controller;
   final _CategoryItemData category;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () {
-        debugPrint('Selected category: ${category.title}');
-        debugPrint('  Image URL: ${category.imageUrl}');
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder:
+                (BuildContext context) => _CategoryDetailScreen(
+                  controller: controller,
+                  category: category,
+                ),
+          ),
+        );
       },
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           boxShadow: const <BoxShadow>[
             BoxShadow(
               color: Color(0x0A000000),
@@ -621,8 +1278,8 @@ class _CategoryRowCard extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: SizedBox(
-                width: 112,
-                height: 72,
+                width: 80,
+                height: 52,
                 child: Image.network(
                   category.imageUrl,
                   fit: BoxFit.cover,
@@ -637,7 +1294,7 @@ class _CategoryRowCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -646,7 +1303,7 @@ class _CategoryRowCard extends StatelessWidget {
                   Text(
                     category.title,
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFF1F1F1F),
                     ),
@@ -655,7 +1312,7 @@ class _CategoryRowCard extends StatelessWidget {
                   Text(
                     category.subtitle,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 11,
                       color: Color(0xFF7D7D7D),
                       fontWeight: FontWeight.w400,
                     ),
@@ -663,10 +1320,10 @@ class _CategoryRowCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             Container(
-              width: 64,
-              height: 48,
+              width: 48,
+              height: 40,
               decoration: BoxDecoration(
                 color: const Color(0xFFF1F2F5),
                 borderRadius: BorderRadius.circular(12),
@@ -674,7 +1331,7 @@ class _CategoryRowCard extends StatelessWidget {
               child: const Icon(
                 Icons.arrow_forward,
                 color: Color(0xFF8B6BFF),
-                size: 30,
+                size: 20,
               ),
             ),
           ],
@@ -889,6 +1546,308 @@ class _HomeCourseSearchResultsScreen extends StatelessWidget {
   }
 }
 
+class _CategoryDetailScreen extends StatelessWidget {
+  const _CategoryDetailScreen({
+    required this.controller,
+    required this.category,
+  });
+
+  final AcademyController controller;
+  final _CategoryItemData category;
+
+  @override
+  Widget build(BuildContext context) {
+    final String normalized = category.title.trim().toLowerCase();
+    final List<Course> matchedCourses = controller.courses
+        .where((Course course) {
+          return course.category.toLowerCase().contains(normalized) ||
+              course.title.toLowerCase().contains(normalized) ||
+              course.instructor.toLowerCase().contains(normalized);
+        })
+        .toList(growable: false);
+
+    // Get unique subcategories
+    final List<String> subcategories =
+        matchedCourses.map((Course c) => c.subcategory).toSet().toList()
+          ..sort();
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFEFF2F5),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+              child: Row(
+                children: <Widget>[
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back, size: 28),
+                  ),
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Image(
+                      image: AssetImage('assets/logo.png'),
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'academy',
+                    style: TextStyle(
+                      fontSize: 43 / 2,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF14162C),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+                children: <Widget>[
+                  Text(
+                    category.title,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF111111),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Showing ${subcategories.length} Sub-Categories',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF4B5563),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  if (subcategories.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 20),
+                      child: Center(
+                        child: Text(
+                          'No subcategories found',
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: Color(0xFF6E6E6E),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    ...subcategories.asMap().entries.map((
+                      MapEntry<int, String> entry,
+                    ) {
+                      final int index = entry.key + 1;
+                      final String subcategory = entry.value;
+                      final int courseCount =
+                          matchedCourses
+                              .where((Course c) => c.subcategory == subcategory)
+                              .length;
+
+                      return Material(
+                        color: Colors.white,
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder:
+                                    (BuildContext context) =>
+                                        _SubcategoryDetailScreen(
+                                          controller: controller,
+                                          category: category,
+                                          subcategory: subcategory,
+                                        ),
+                              ),
+                            );
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Row(
+                              children: <Widget>[
+                                Text(
+                                  '$index.',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color(0xFF1D2230),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        subcategory,
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w500,
+                                          color: Color(0xFF1D2230),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '$courseCount Courses',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: Color(0xFF8B8B8B),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF5F5F5),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Icon(
+                                    Icons.arrow_forward,
+                                    color: Color(0xFF7B68EE),
+                                    size: 20,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SubcategoryDetailScreen extends StatelessWidget {
+  const _SubcategoryDetailScreen({
+    required this.controller,
+    required this.category,
+    required this.subcategory,
+  });
+
+  final AcademyController controller;
+  final _CategoryItemData category;
+  final String subcategory;
+
+  @override
+  Widget build(BuildContext context) {
+    final String normalizedCategory = category.title.trim().toLowerCase();
+    final String normalizedSubcategory = subcategory.trim().toLowerCase();
+
+    final List<Course> matchedCourses = controller.courses
+        .where((Course course) {
+          return course.category.toLowerCase().contains(normalizedCategory) &&
+              course.subcategory.toLowerCase().contains(normalizedSubcategory);
+        })
+        .toList(growable: false);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFEFF2F5),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+              child: Row(
+                children: <Widget>[
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back, size: 28),
+                  ),
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Image(
+                      image: AssetImage('assets/logo.png'),
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'academy',
+                    style: TextStyle(
+                      fontSize: 43 / 2,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF14162C),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    '$subcategory Courses',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF111111),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Showing ${matchedCourses.length} Courses',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF4B5563),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child:
+                  matchedCourses.isEmpty
+                      ? const Center(
+                        child: Text(
+                          'No courses found in this subcategory',
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: Color(0xFF6E6E6E),
+                          ),
+                        ),
+                      )
+                      : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+                        itemCount: matchedCourses.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (BuildContext context, int index) {
+                          return _SearchResultCourseCard(
+                            course: matchedCourses[index],
+                            controller: controller,
+                          );
+                        },
+                      ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SearchResultCourseCard extends StatelessWidget {
   const _SearchResultCourseCard({
     required this.course,
@@ -900,12 +1859,17 @@ class _SearchResultCourseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String imageUrl =
+        course.imageUrl ??
+        'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=700&h=500&fit=crop';
+
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () {
+          debugPrint('Selected course image: $imageUrl');
           Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder:
@@ -926,8 +1890,7 @@ class _SearchResultCourseCard extends StatelessWidget {
                   width: 112,
                   height: 84,
                   child: Image.network(
-                    course.imageUrl ??
-                        'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=700&h=500&fit=crop',
+                    imageUrl,
                     fit: BoxFit.cover,
                     errorBuilder:
                         (_, __, ___) => Container(
@@ -1001,7 +1964,7 @@ class _SearchResultCourseCard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                course.price ?? 'Free',
+                _formatPrice(course.price),
                 style: const TextStyle(
                   fontSize: 34 / 2,
                   fontWeight: FontWeight.w500,
@@ -1206,7 +2169,7 @@ class _MyCoursesTabState extends State<_MyCoursesTab> {
                           ),
                         ),
                         Text(
-                          bundle.price,
+                          _formatPrice(bundle.price),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -1268,6 +2231,144 @@ class _MyCoursesTabState extends State<_MyCoursesTab> {
   }
 }
 
+class _AllBundlesScreen extends StatelessWidget {
+  const _AllBundlesScreen({required this.controller});
+
+  final AcademyController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Bundle> bundles = controller.bundles;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFEFF2F5),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back, color: Color(0xFF222222)),
+        ),
+        title: const Text(
+          'All Bundles',
+          style: TextStyle(
+            color: Color(0xFF222222),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              'Showing ${bundles.length} Bundles',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF111111),
+              ),
+            ),
+          ),
+          ...bundles.map((Bundle bundle) {
+            return Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () {
+                  debugPrint('Selected all-bundles item: ${bundle.title}');
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder:
+                          (BuildContext context) => BundleDetailScreen(
+                            controller: controller,
+                            bundle: bundle,
+                          ),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Row(
+                    children: <Widget>[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: 110,
+                          height: 78,
+                          child: Image.network(
+                            bundle.imageUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder:
+                                (_, __, ___) => Container(
+                                  color: const Color(0xFFE5E7EB),
+                                  child: const Icon(Icons.image),
+                                ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              bundle.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF1D2230),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: <Widget>[
+                                ...List<Widget>.generate(
+                                  5,
+                                  (int i) => const Icon(
+                                    Icons.star_border,
+                                    color: Color(0xFFF3C623),
+                                    size: 16,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Text(
+                                  '(0.0)',
+                                  style: TextStyle(fontSize: 12),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _formatPrice(bundle.price),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1A2130),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
 class _WishlistTab extends StatelessWidget {
   const _WishlistTab({required this.controller});
 
@@ -1283,20 +2384,36 @@ class _WishlistTab extends StatelessWidget {
       return const Center(child: Text('No courses in wishlist yet.'));
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       itemCount: wishlist.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (BuildContext context, int index) {
         final Course course = wishlist[index];
-        return Card(
-          child: ListTile(
-            title: Text(course.title),
-            subtitle: Text(course.instructor),
-            trailing: IconButton(
-              onPressed: () => controller.toggleWishlist(course.id),
-              icon: const Icon(Icons.favorite, color: Colors.red),
+        return Stack(
+          children: <Widget>[
+            _SearchResultCourseCard(course: course, controller: controller),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Material(
+                color: const Color(0xFFF4F5F8),
+                borderRadius: BorderRadius.circular(20),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => controller.toggleWishlist(course.id),
+                  child: const Padding(
+                    padding: EdgeInsets.all(6),
+                    child: Icon(
+                      Icons.favorite,
+                      color: Color(0xFFE25555),
+                      size: 18,
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
+          ],
         );
       },
     );

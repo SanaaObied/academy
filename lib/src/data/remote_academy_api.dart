@@ -128,6 +128,10 @@ class RemoteAcademyApi implements AcademyApi {
       title: (json['title'] as String?) ?? 'Untitled course',
       instructor: (json['instructor'] as String?) ?? 'Academy',
       category: (json['category'] as String?) ?? 'General',
+      subcategory:
+          (json['subcategory'] as String?) ??
+          (json['category'] as String?) ??
+          'General',
       description: (json['description'] as String?) ?? '',
       lessons: lessons,
       rating: (json['rating'] as num?)?.toDouble() ?? 0,

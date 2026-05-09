@@ -2318,6 +2318,7 @@ class _WithdrawalCard extends StatelessWidget {
               title: 'Mathew Anderson',
               instructor: 'instructor@example.com',
               category: '',
+              subcategory: '',
               description: '',
               lessons: <Lesson>[],
               rating: 0,

@@ -140,6 +140,7 @@ class AcademyController extends ChangeNotifier {
         title: title.trim(),
         instructor: user?.name ?? 'Admin',
         category: category,
+        subcategory: category,
         description:
             '$courseType course | $level | $language${limitedTime && months.trim().isNotEmpty ? ' | $months month access' : ''}',
         lessons: <Lesson>[],
@@ -222,6 +223,7 @@ class AcademyController extends ChangeNotifier {
           title: oldCourse.title,
           instructor: oldCourse.instructor,
           category: oldCourse.category,
+          subcategory: oldCourse.subcategory,
           description: oldCourse.description,
           lessons: <Lesson>[createdLesson, ...oldCourse.lessons],
           rating: oldCourse.rating,
