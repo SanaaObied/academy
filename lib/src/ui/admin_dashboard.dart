@@ -347,6 +347,18 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                               ) {
                                                 setState(() {
                                                   _selectedMenuItem = item;
+                                                  if (item == 'Dashboard') {
+                                                    _showManageCourses = false;
+                                                    _showManageProfile = false;
+                                                  } else if (item ==
+                                                      'Courses') {
+                                                    _showManageCourses = true;
+                                                    _showManageProfile = false;
+                                                  } else if (item ==
+                                                      'Manage profile') {
+                                                    _showManageCourses = false;
+                                                    _showManageProfile = true;
+                                                  }
                                                 });
                                                 debugPrint(
                                                   '[HOME ADMIN] Selected: $item',
@@ -397,6 +409,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
             onMenuItemSelected: (String item) {
               setState(() {
                 _selectedMenuItem = item;
+                if (item == 'Dashboard') {
+                  _showManageCourses = false;
+                  _showManageProfile = false;
+                } else if (item == 'Courses') {
+                  _showManageCourses = true;
+                  _showManageProfile = false;
+                } else if (item == 'Manage profile') {
+                  _showManageCourses = false;
+                  _showManageProfile = true;
+                }
               });
               debugPrint('[MOBILE] Selected: $item');
             },
