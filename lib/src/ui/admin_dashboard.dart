@@ -190,34 +190,38 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             ],
                             Expanded(
                               child:
-                                  showManageProfile
+                                  _selectedMenuItem == 'Manage profile'
                                       ? _ManageProfileScreen(
                                         controller: controller,
                                         user: user,
                                         onDashboardTap: () {
                                           setState(() {
+                                            _selectedMenuItem = 'Dashboard';
                                             _showManageCourses = false;
                                             _showManageProfile = false;
                                           });
                                         },
                                         onManageCoursesTap: () {
                                           setState(() {
+                                            _selectedMenuItem = 'Courses';
                                             _showManageCourses = true;
                                             _showManageProfile = false;
                                           });
                                         },
                                       )
-                                      : showManageCourses
+                                      : _selectedMenuItem == 'Courses'
                                       ? CoursesListScreen(
                                         controller: controller,
                                         onDashboardTap: () {
                                           setState(() {
+                                            _selectedMenuItem = 'Dashboard';
                                             _showManageCourses = false;
                                             _showManageProfile = false;
                                           });
                                         },
                                         onManageCoursesTap: () {
                                           setState(() {
+                                            _selectedMenuItem = 'Courses';
                                             _showManageCourses = true;
                                             _showManageProfile = false;
                                           });
@@ -1770,6 +1774,160 @@ class _ManageProfileScreen extends StatelessWidget {
                                   ),
                                 ),
                                 child: const Text('Update password'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _sectionCard(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const Text(
+                              'ADMIN INFO',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF4F5E72),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: <Widget>[
+                                CircleAvatar(
+                                  radius: 24,
+                                  backgroundColor: const Color(0xFF6A4EEB),
+                                  child: Text(
+                                    (profile?.name ?? 'Admin')
+                                        .trim()
+                                        .split(RegExp(r'\s+'))
+                                        .map(
+                                          (String part) =>
+                                              part.isNotEmpty ? part[0] : '',
+                                        )
+                                        .take(2)
+                                        .join()
+                                        .toUpperCase(),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        profile?.name ?? 'Admin',
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF2D3748),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        profile?.role ?? 'admin',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: Color(0xFF718096),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0F4FB),
+                                border: Border.all(
+                                  color: const Color(0xFF6A4EEB),
+                                  width: 1,
+                                ),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  const Text(
+                                    'Email',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF4F5E72),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    profile?.email ?? 'admin@academy.com',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: Color(0xFF2D3748),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF5E6),
+                                border: Border.all(
+                                  color: const Color(0xFFD4A574),
+                                  width: 1,
+                                ),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  const Text(
+                                    'Status',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF4F5E72),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Row(
+                                    children: <Widget>[
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: Color(0xFF48BB78),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      const Text(
+                                        'Active Administrator',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: Color(0xFF2D3748),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
                             ),
                           ],
