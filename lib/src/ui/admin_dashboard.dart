@@ -25,6 +25,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   int _mobileTabIndex = 0;
   bool _showManageCourses = false;
   bool _showManageProfile = false;
+  String _selectedMenuItem = 'Dashboard';
 
   String _getUserInitials(UserProfile? user) {
     final String name = (user?.name ?? 'John Doe').trim();
@@ -339,6 +340,18 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                             const SizedBox(width: 16),
                                             _RightSidebarPanel(
                                               user: user,
+                                              selectedMenuItem:
+                                                  _selectedMenuItem,
+                                              onMenuItemSelected: (
+                                                String item,
+                                              ) {
+                                                setState(() {
+                                                  _selectedMenuItem = item;
+                                                });
+                                                debugPrint(
+                                                  '[HOME ADMIN] Selected: $item',
+                                                );
+                                              },
                                               onClose: () {
                                                 setState(() {
                                                   _showRightMenu = false;
@@ -380,6 +393,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
         child: SafeArea(
           child: _RightSidebarPanel(
             user: user,
+            selectedMenuItem: _selectedMenuItem,
+            onMenuItemSelected: (String item) {
+              setState(() {
+                _selectedMenuItem = item;
+              });
+              debugPrint('[MOBILE] Selected: $item');
+            },
             onClose: () => Navigator.of(context).maybePop(),
           ),
         ),
@@ -1179,9 +1199,16 @@ class _AdminTopBar extends StatelessWidget {
 }
 
 class _RightSidebarPanel extends StatelessWidget {
-  const _RightSidebarPanel({required this.user, this.onClose});
+  const _RightSidebarPanel({
+    required this.user,
+    required this.selectedMenuItem,
+    required this.onMenuItemSelected,
+    this.onClose,
+  });
 
   final UserProfile? user;
+  final String selectedMenuItem;
+  final ValueChanged<String> onMenuItemSelected;
   final VoidCallback? onClose;
 
   @override
@@ -1274,10 +1301,13 @@ class _RightSidebarPanel extends StatelessWidget {
                 );
                 final IconData icon = _sidebarItemsWithIcons[label]!;
                 final bool isLast = index == _sidebarItemsWithIcons.length - 1;
+                final bool isSelected = selectedMenuItem == label;
                 return _SidebarMenuItem(
                   label: label,
                   icon: icon,
                   isLast: isLast,
+                  isSelected: isSelected,
+                  onSelected: onMenuItemSelected,
                 );
               },
             ),
@@ -1288,41 +1318,35 @@ class _RightSidebarPanel extends StatelessWidget {
   }
 }
 
-class _SidebarMenuItem extends StatefulWidget {
+class _SidebarMenuItem extends StatelessWidget {
   const _SidebarMenuItem({
     required this.label,
     required this.icon,
     required this.isLast,
+    required this.isSelected,
+    required this.onSelected,
   });
 
   final String label;
   final IconData icon;
   final bool isLast;
-
-  @override
-  State<_SidebarMenuItem> createState() => _SidebarMenuItemState();
-}
-
-class _SidebarMenuItemState extends State<_SidebarMenuItem> {
-  bool _isSelected = false;
+  final bool isSelected;
+  final ValueChanged<String> onSelected;
 
   @override
   Widget build(BuildContext context) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () {
-          setState(() => _isSelected = !_isSelected);
-          developer.log('Selected: ${widget.label}');
-        },
+        onTap: () => onSelected(label),
         highlightColor: const Color(0xFFF0F4FB),
         splashColor: const Color(0xFFE8ECF2),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           decoration: BoxDecoration(
-            color: _isSelected ? const Color(0xFFF5F8FF) : Colors.transparent,
+            color: isSelected ? const Color(0xFFF5F8FF) : Colors.transparent,
             border:
-                _isSelected
+                isSelected
                     ? Border(
                       left: BorderSide(
                         color: const Color(0xFF6A4EEB),
@@ -1334,33 +1358,33 @@ class _SidebarMenuItemState extends State<_SidebarMenuItem> {
           child: Row(
             children: <Widget>[
               Icon(
-                widget.icon,
+                icon,
                 size: 20,
                 color:
-                    _isSelected
+                    isSelected
                         ? const Color(0xFF6A4EEB)
                         : const Color(0xFF718096),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  widget.label,
+                  label,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: _isSelected ? FontWeight.w600 : FontWeight.w500,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                     color:
-                        _isSelected
+                        isSelected
                             ? const Color(0xFF2D3748)
                             : const Color(0xFF4A5568),
                   ),
                 ),
               ),
-              if (!widget.isLast)
+              if (!isLast)
                 Icon(
                   Icons.chevron_right,
                   size: 18,
                   color:
-                      _isSelected
+                      isSelected
                           ? const Color(0xFF6A4EEB)
                           : const Color(0xFFCBD5E0),
                 ),
