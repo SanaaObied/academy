@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../state/academy_controller.dart';
+import 'forgot_password_screen.dart';
+import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.controller});
@@ -168,13 +170,26 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Align(
+                          Align(
                             alignment: Alignment.centerRight,
-                            child: Text(
-                              'Forget Password?',
-                              style: TextStyle(
-                                color: Color(0xFF8D8D8D),
-                                fontSize: 14,
+                            child: InkWell(
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder:
+                                        (BuildContext context) =>
+                                            ForgotPasswordScreen(
+                                              controller: widget.controller,
+                                            ),
+                                  ),
+                                );
+                              },
+                              child: const Text(
+                                'Forget Password?',
+                                style: TextStyle(
+                                  color: Color(0xFF8D8D8D),
+                                  fontSize: 14,
+                                ),
                               ),
                             ),
                           ),
@@ -240,14 +255,25 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: const EdgeInsets.only(bottom: 12),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: const <Widget>[
-              Text(
+            children: <Widget>[
+              const Text(
                 'Do not have an acount? ',
                 style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 16),
               ),
-              Text(
-                'Sign up',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              InkWell(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder:
+                          (BuildContext context) =>
+                              SignUpScreen(controller: widget.controller),
+                    ),
+                  );
+                },
+                child: const Text(
+                  'Sign up',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
               ),
             ],
           ),

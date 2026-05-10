@@ -1182,11 +1182,11 @@ class _RightSidebarPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 260,
+      width: 280,
       margin: const EdgeInsets.fromLTRB(0, 12, 12, 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(8),
         boxShadow: const <BoxShadow>[
           BoxShadow(
             color: Color(0x12000000),
@@ -1199,8 +1199,7 @@ class _RightSidebarPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Container(
-            height: 100,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
@@ -1208,48 +1207,57 @@ class _RightSidebarPanel extends StatelessWidget {
                 colors: <Color>[Color(0xFFF4FAFF), Color(0xFFEAF0FF)],
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: <Widget>[
-                    const Text(
-                      'Navigation',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+                CircleAvatar(
+                  radius: 32,
+                  backgroundColor: const Color(0xFF6A4EEB),
+                  child: Text(
+                    user?.name != null && user!.name!.isNotEmpty
+                        ? user!.name!
+                            .split(' ')
+                            .map((String part) => part.characters.first)
+                            .join()
+                            .toUpperCase()
+                        : 'JD',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      user?.name ?? 'John Doe',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF5B6577),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close, size: 20),
-                  onPressed: onClose,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
+                const SizedBox(height: 12),
+                Text(
+                  user?.name ?? 'John Doe',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF2D3748),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'NAVIGATION',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF718096),
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ],
             ),
           ),
           Expanded(
             child: ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: 12),
               itemCount: _sidebarItemsWithIcons.length,
               separatorBuilder:
                   (BuildContext context, int index) => const Divider(
                     height: 1,
-                    thickness: 1,
+                    thickness: 0.5,
                     indent: 16,
                     endIndent: 16,
                     color: Color(0xFFE8ECF2),
@@ -1259,10 +1267,33 @@ class _RightSidebarPanel extends StatelessWidget {
                   index,
                 );
                 final IconData icon = _sidebarItemsWithIcons[label]!;
+                final bool isLast = index == _sidebarItemsWithIcons.length - 1;
                 return ListTile(
                   dense: true,
-                  leading: Icon(icon, size: 18, color: const Color(0xFF8B93A6)),
-                  title: Text(label, style: const TextStyle(fontSize: 13)),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 4,
+                  ),
+                  leading: Icon(icon, size: 20, color: const Color(0xFF718096)),
+                  title: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: isLast ? FontWeight.w600 : FontWeight.w500,
+                      color:
+                          isLast
+                              ? const Color(0xFF2D3748)
+                              : const Color(0xFF4A5568),
+                    ),
+                  ),
+                  trailing:
+                      label != 'Message'
+                          ? const Icon(
+                            Icons.chevron_right,
+                            size: 18,
+                            color: Color(0xFFCBD5E0),
+                          )
+                          : null,
                   onTap: () {},
                 );
               },
@@ -2657,22 +2688,23 @@ class _QuickActionsPanel extends StatelessWidget {
 
 const Map<String, IconData> _sidebarItemsWithIcons = <String, IconData>{
   'Dashboard': Icons.dashboard_outlined,
-  'Courses': Icons.menu_book_outlined,
+  'Courses': Icons.shopping_bag_outlined,
   'Bootcamp': Icons.school_outlined,
   'Team training': Icons.groups_outlined,
-  'Tutor booking': Icons.people_outlined,
+  'Tutor booking': Icons.person_outlined,
   'Ebook': Icons.description_outlined,
-  'Enrollments': Icons.how_to_reg_outlined,
+  'Enrollments': Icons.apartment_outlined,
   'Report': Icons.assessment_outlined,
-  'Affiliate': Icons.share_outlined,
-  'Users': Icons.person_outlined,
+  'Affiliate': Icons.shopping_bag_outlined,
+  'Users': Icons.people_outlined,
   'Offline payment': Icons.payment_outlined,
   'Message': Icons.mail_outlined,
   'Newsletter': Icons.mail_outline_outlined,
   'Contact': Icons.contacts_outlined,
   'Blog': Icons.article_outlined,
-  'Customer support': Icons.support_agent_outlined,
-  'Addons': Icons.extension_outlined,
-  'Themes': Icons.palette_outlined,
+  'Customer support': Icons.help_outline,
+  'Addons': Icons.access_time_outlined,
+  'Themes': Icons.brush_outlined,
   'Settings': Icons.settings_outlined,
+  'Manage profile': Icons.person_outline,
 };
