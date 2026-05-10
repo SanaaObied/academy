@@ -13,6 +13,7 @@ class AcademyController extends ChangeNotifier {
   static const String _userNameKey = 'academy.userName';
   static const String _userEmailKey = 'academy.userEmail';
   static const String _userRoleKey = 'academy.userRole';
+  static const String _userPhotoUrlKey = 'academy.userPhotoUrl';
   static const String _learningHoursKey = 'academy.learningHours';
   static const String _completedCoursesKey = 'academy.completedCourses';
   static const String _enrolledCourseIdsKey = 'academy.enrolledCourseIds';
@@ -73,6 +74,7 @@ class AcademyController extends ChangeNotifier {
       learningHours: prefs.getInt(_learningHoursKey) ?? 120,
       completedCourses: prefs.getInt(_completedCoursesKey) ?? 6,
       role: prefs.getString(_userRoleKey) ?? 'user',
+      photoUrl: prefs.getString(_userPhotoUrlKey),
     );
 
     await _loadDashboard();
@@ -108,6 +110,84 @@ class AcademyController extends ChangeNotifier {
     }
   }
 
+  Future<void> updateAdminProfile({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String photoUrl,
+  }) async {
+    if (!isAuthenticated) {
+      throw Exception('You need to sign in before updating the profile.');
+    }
+
+    _setLoading(true);
+    try {
+      errorMessage = null;
+
+      final String fullName = <String>[
+        firstName.trim(),
+        lastName.trim(),
+      ].where((String value) => value.isNotEmpty).join(' ');
+
+      if (fullName.isEmpty) {
+        throw Exception('Name is required.');
+      }
+      if (email.trim().isEmpty) {
+        throw Exception('Email is required.');
+      }
+
+      user = UserProfile(
+        id: user!.id,
+        name: fullName,
+        email: email.trim(),
+        learningHours: user!.learningHours,
+        completedCourses: user!.completedCourses,
+        role: user!.role,
+        photoUrl: photoUrl.trim().isEmpty ? null : photoUrl.trim(),
+      );
+      notifyListeners();
+      await _persistState();
+    } catch (error) {
+      errorMessage = error.toString().replaceFirst('Exception: ', '');
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> updateAdminPassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    if (!isAuthenticated) {
+      throw Exception('You need to sign in before updating the password.');
+    }
+
+    _setLoading(true);
+    try {
+      errorMessage = null;
+
+      if (currentPassword.trim().isEmpty) {
+        throw Exception('Current password is required.');
+      }
+      if (newPassword.trim().length < 4) {
+        throw Exception('New password must be at least 4 characters.');
+      }
+      if (newPassword != confirmPassword) {
+        throw Exception('Passwords do not match.');
+      }
+
+      // Mock backend flow: validation only.
+      notifyListeners();
+    } catch (error) {
+      errorMessage = error.toString().replaceFirst('Exception: ', '');
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   Future<Course> createCourse({
     required String title,
     required String category,
@@ -118,6 +198,7 @@ class AcademyController extends ChangeNotifier {
     required String price,
     required bool limitedTime,
     required String months,
+    String? imageUrl,
   }) async {
     if (!isAuthenticated) {
       throw Exception('You need to sign in before creating a course.');
@@ -147,6 +228,7 @@ class AcademyController extends ChangeNotifier {
         rating: 0,
         progress: 0,
         price: normalizedPrice,
+        imageUrl: imageUrl,
       );
 
       final Course createdCourse = await _api.createCourse(draftCourse);
@@ -463,6 +545,7 @@ class AcademyController extends ChangeNotifier {
       _completedLessonIdsKey,
       _completedLessonIds.toList(growable: false),
     );
+    await prefs.setString(_userPhotoUrlKey, user!.photoUrl ?? '');
   }
 
   Future<void> _clearPersistedState() async {
@@ -477,5 +560,6 @@ class AcademyController extends ChangeNotifier {
     await prefs.remove(_downloadedCourseIdsKey);
     await prefs.remove(_wishlistedCourseIdsKey);
     await prefs.remove(_completedLessonIdsKey);
+    await prefs.remove(_userPhotoUrlKey);
   }
 }

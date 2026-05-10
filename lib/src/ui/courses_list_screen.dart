@@ -241,54 +241,126 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
           backgroundColor: const Color(0xFFF4F6FB),
           body: SafeArea(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    TextButton.icon(
-                      onPressed: widget.onDashboardTap,
-                      icon: const Icon(Icons.dashboard_outlined, size: 16),
-                      label: const Text('Dashboard'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF1F2937),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    TextButton.icon(
-                      onPressed: widget.onManageCoursesTap,
-                      icon: const Icon(Icons.menu_book_outlined, size: 16),
-                      label: const Text('Manage courses'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF1F2937),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    const Icon(Icons.grid_view_rounded, size: 18),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Courses',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1F2937),
-                      ),
-                    ),
-                    const Spacer(),
-                    OutlinedButton.icon(
-                      onPressed: _openAddCourseDialog,
-                      icon: const Icon(Icons.add, size: 16),
-                      label: const Text('+ Add new course'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF6E7CFB),
-                        side: const BorderSide(color: Color(0xFF6E7CFB)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
+                LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints constraints) {
+                    final bool isCompactHeader = constraints.maxWidth < 820;
+
+                    if (isCompactHeader) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: <Widget>[
+                              TextButton.icon(
+                                onPressed: widget.onDashboardTap,
+                                icon: const Icon(
+                                  Icons.dashboard_outlined,
+                                  size: 16,
+                                ),
+                                label: const Text('Dashboard'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFF1F2937),
+                                ),
+                              ),
+                              TextButton.icon(
+                                onPressed: widget.onManageCoursesTap,
+                                icon: const Icon(
+                                  Icons.menu_book_outlined,
+                                  size: 16,
+                                ),
+                                label: const Text('Manage courses'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFF1F2937),
+                                ),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: _openAddCourseDialog,
+                                icon: const Icon(Icons.add, size: 16),
+                                label: const Text('+ Add new course'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF6E7CFB),
+                                  side: const BorderSide(
+                                    color: Color(0xFF6E7CFB),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          const Row(
+                            children: <Widget>[
+                              Icon(Icons.grid_view_rounded, size: 18),
+                              SizedBox(width: 8),
+                              Text(
+                                'Courses',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1F2937),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      children: <Widget>[
+                        TextButton.icon(
+                          onPressed: widget.onDashboardTap,
+                          icon: const Icon(Icons.dashboard_outlined, size: 16),
+                          label: const Text('Dashboard'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFF1F2937),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
+                        const SizedBox(width: 10),
+                        TextButton.icon(
+                          onPressed: widget.onManageCoursesTap,
+                          icon: const Icon(Icons.menu_book_outlined, size: 16),
+                          label: const Text('Manage courses'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFF1F2937),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Icon(Icons.grid_view_rounded, size: 18),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Courses',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF1F2937),
+                          ),
+                        ),
+                        const Spacer(),
+                        OutlinedButton.icon(
+                          onPressed: _openAddCourseDialog,
+                          icon: const Icon(Icons.add, size: 16),
+                          label: const Text('+ Add new course'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF6E7CFB),
+                            side: const BorderSide(color: Color(0xFF6E7CFB)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 18),
                 LayoutBuilder(
                   builder: (BuildContext context, BoxConstraints constraints) {
                     final bool wide = constraints.maxWidth >= 1100;
@@ -335,7 +407,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                     );
                   },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 Container(
                   padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
                   decoration: BoxDecoration(
@@ -346,11 +418,11 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       const Padding(
-                        padding: EdgeInsets.fromLTRB(14, 14, 14, 8),
+                        padding: EdgeInsets.fromLTRB(14, 16, 14, 8),
                         child: Text(
                           'COURSE LIST',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF1F2937),
                           ),
@@ -359,15 +431,15 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         child: Wrap(
-                          spacing: 16,
-                          runSpacing: 12,
+                          spacing: 14,
+                          runSpacing: 10,
                           children: <Widget>[
                             if (categories.isNotEmpty)
                               _buildFilterField(
                                 label: 'Categories',
                                 value: _selectedCategory,
                                 options: categories,
-                                width: 320,
+                                width: 310,
                                 onChanged: (String? value) {
                                   if (value == null) return;
                                   setState(() => _selectedCategory = value);
@@ -377,7 +449,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                               label: 'Status',
                               value: _selectedStatus,
                               options: _statusOptions,
-                              width: 210,
+                              width: 200,
                               onChanged: (String? value) {
                                 if (value == null) return;
                                 setState(() => _selectedStatus = value);
@@ -388,7 +460,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                 label: 'Instructor',
                                 value: _selectedInstructor,
                                 options: instructors,
-                                width: 320,
+                                width: 310,
                                 onChanged: (String? value) {
                                   if (value == null) return;
                                   setState(() => _selectedInstructor = value);
@@ -398,15 +470,15 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                               label: 'Price',
                               value: _selectedPrice,
                               options: _priceOptions,
-                              width: 210,
+                              width: 200,
                               onChanged: (String? value) {
                                 if (value == null) return;
                                 setState(() => _selectedPrice = value);
                               },
                             ),
                             SizedBox(
-                              width: 220,
-                              height: 48,
+                              width: 200,
+                              height: 46,
                               child: ElevatedButton(
                                 onPressed: _applyFilters,
                                 style: ElevatedButton.styleFrom(
@@ -423,76 +495,180 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                         ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 16, 14, 10),
-                        child: Row(
-                          children: <Widget>[
-                            ElevatedButton.icon(
-                              onPressed: () => _exportCourses(filteredCourses),
-                              icon: const Icon(
-                                Icons.download_outlined,
-                                size: 16,
-                              ),
-                              label: const Text('Export'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF6E7CFB),
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 10,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            const Text(
-                              'Search:',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Color(0xFF344054),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            SizedBox(
-                              width: 260,
-                              height: 36,
-                              child: TextField(
-                                controller: _searchController,
-                                onChanged: (_) => setState(() {}),
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  prefixIcon: const Icon(
-                                    Icons.search,
-                                    size: 18,
-                                  ),
-                                  suffixIcon: IconButton(
-                                    icon: const Icon(Icons.close, size: 18),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      setState(() {});
-                                    },
-                                  ),
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFFE2E8F0),
+                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                        child: LayoutBuilder(
+                          builder: (
+                            BuildContext context,
+                            BoxConstraints constraints,
+                          ) {
+                            final bool isCompact = constraints.maxWidth < 760;
+
+                            if (isCompact) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: ElevatedButton.icon(
+                                      onPressed:
+                                          () => _exportCourses(filteredCourses),
+                                      icon: const Icon(
+                                        Icons.download_outlined,
+                                        size: 16,
+                                      ),
+                                      label: const Text('Export as CSV'),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(
+                                          0xFF6B7280,
+                                        ),
+                                        foregroundColor: Colors.white,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 10,
+                                        ),
+                                      ),
                                     ),
-                                    borderRadius: BorderRadius.circular(4),
                                   ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderSide: const BorderSide(
-                                      color: Color(0xFFE2E8F0),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: <Widget>[
+                                      const Text(
+                                        'Search:',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF344054),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: SizedBox(
+                                          height: 36,
+                                          child: TextField(
+                                            controller: _searchController,
+                                            onChanged: (_) => setState(() {}),
+                                            decoration: InputDecoration(
+                                              isDense: true,
+                                              prefixIcon: const Icon(
+                                                Icons.search,
+                                                size: 18,
+                                              ),
+                                              suffixIcon: IconButton(
+                                                icon: const Icon(
+                                                  Icons.close,
+                                                  size: 18,
+                                                ),
+                                                onPressed: () {
+                                                  _searchController.clear();
+                                                  setState(() {});
+                                                },
+                                              ),
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 6,
+                                                  ),
+                                              border: OutlineInputBorder(
+                                                borderSide: const BorderSide(
+                                                  color: Color(0xFFE2E8F0),
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              enabledBorder: OutlineInputBorder(
+                                                borderSide: const BorderSide(
+                                                  color: Color(0xFFE2E8F0),
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              );
+                            }
+
+                            return Row(
+                              children: <Widget>[
+                                ElevatedButton.icon(
+                                  onPressed:
+                                      () => _exportCourses(filteredCourses),
+                                  icon: const Icon(
+                                    Icons.download_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Export as CSV'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF6B7280),
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(4),
                                     ),
-                                    borderRadius: BorderRadius.circular(4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          ],
+                                const SizedBox(width: 12),
+                                const Text(
+                                  'Search:',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF344054),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                SizedBox(
+                                  width: 260,
+                                  height: 36,
+                                  child: TextField(
+                                    controller: _searchController,
+                                    onChanged: (_) => setState(() {}),
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      prefixIcon: const Icon(
+                                        Icons.search,
+                                        size: 18,
+                                      ),
+                                      suffixIcon: IconButton(
+                                        icon: const Icon(Icons.close, size: 18),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          setState(() {});
+                                        },
+                                      ),
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 6,
+                                          ),
+                                      border: OutlineInputBorder(
+                                        borderSide: const BorderSide(
+                                          color: Color(0xFFE2E8F0),
+                                        ),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderSide: const BorderSide(
+                                          color: Color(0xFFE2E8F0),
+                                        ),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -534,16 +710,26 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               DataTable(
-                                headingRowHeight: 42,
-                                dataRowMinHeight: 72,
-                                dataRowMaxHeight: 78,
+                                headingRowHeight: 44,
+                                dataRowMinHeight: 70,
+                                dataRowMaxHeight: 76,
                                 columnSpacing: 24,
                                 horizontalMargin: 14,
                                 dividerThickness: 0.8,
+                                showBottomBorder: true,
                                 showCheckboxColumn: false,
+                                headingTextStyle: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF344054),
+                                ),
+                                dataTextStyle: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF111827),
+                                ),
                                 headingRowColor:
                                     const WidgetStatePropertyAll<Color>(
-                                      Colors.white,
+                                      Color(0xFFF9FAFB),
                                     ),
                                 columns: const <DataColumn>[
                                   DataColumn(label: Text('#')),
@@ -575,7 +761,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                       return DataRow(
                                         color: WidgetStatePropertyAll<Color>(
                                           index.isEven
-                                              ? const Color(0xFFF7F7F8)
+                                              ? const Color(0xFFF9FAFB)
                                               : Colors.white,
                                         ),
                                         cells: <DataCell>[
@@ -766,7 +952,10 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                   14,
                                   18,
                                 ),
-                                child: Row(
+                                child: Wrap(
+                                  spacing: 12,
+                                  runSpacing: 10,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: <Widget>[
                                     Builder(
                                       builder: (BuildContext ctx) {
@@ -784,27 +973,31 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                         );
                                       },
                                     ),
-                                    const Spacer(),
-                                    SizedBox(
-                                      width: 40,
-                                      height: 40,
-                                      child: const Center(
-                                        child: Icon(
-                                          Icons.chevron_left_outlined,
-                                          color: Color(0xFFCBD5E1),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        SizedBox(
+                                          width: 40,
+                                          height: 40,
+                                          child: const Center(
+                                            child: Icon(
+                                              Icons.chevron_left_outlined,
+                                              color: Color(0xFFCBD5E1),
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                    const Text('1'),
-                                    SizedBox(
-                                      width: 40,
-                                      height: 40,
-                                      child: const Center(
-                                        child: Icon(
-                                          Icons.chevron_right_outlined,
-                                          color: Color(0xFFCBD5E1),
+                                        const Text('1'),
+                                        SizedBox(
+                                          width: 40,
+                                          height: 40,
+                                          child: const Center(
+                                            child: Icon(
+                                              Icons.chevron_right_outlined,
+                                              color: Color(0xFFCBD5E1),
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                      ],
                                     ),
                                   ],
                                 ),
@@ -829,31 +1022,51 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
     IconData icon,
     double width,
   ) {
+    final bool isCompact = width < 190;
+
     return SizedBox(
       width: width,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 18),
+        height: isCompact ? 120 : 128,
+        padding: EdgeInsets.symmetric(vertical: isCompact ? 14 : 20),
         decoration: BoxDecoration(
           color: Colors.white,
           border: Border.all(color: const Color(0xFFE7EBF2)),
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(icon, color: const Color(0xFF98A2B3), size: 20),
-            const SizedBox(height: 10),
-            Text(
-              value.toString(),
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF111827),
+            Icon(
+              icon,
+              color: const Color(0xFF98A2B3),
+              size: isCompact ? 20 : 22,
+            ),
+            SizedBox(height: isCompact ? 8 : 12),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value.toString(),
+                style: TextStyle(
+                  fontSize: isCompact ? 20 : 22,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF111827),
+                ),
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+            SizedBox(height: isCompact ? 4 : 6),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: isCompact ? 10 : 11,
+                  color: const Color(0xFF94A3B8),
+                ),
+              ),
             ),
           ],
         ),
@@ -959,6 +1172,17 @@ class _AddCourseDialog extends StatefulWidget {
   State<_AddCourseDialog> createState() => _AddCourseDialogState();
 }
 
+/// Public helper to show the Add Course dialog from other screens.
+Future<void> showAddCourseDialog(
+  BuildContext context,
+  AcademyController controller,
+) {
+  return showDialog<void>(
+    context: context,
+    builder: (BuildContext ctx) => _AddCourseDialog(controller: controller),
+  );
+}
+
 class _AddCourseDialogState extends State<_AddCourseDialog> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _priceController = TextEditingController();
@@ -986,6 +1210,15 @@ class _AddCourseDialogState extends State<_AddCourseDialog> {
       return;
     }
 
+    if (_limitedTime && _monthsController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter number of months for limited access.'),
+        ),
+      );
+      return;
+    }
+
     await widget.controller.createCourse(
       title: _titleController.text.trim(),
       category: _category,
@@ -1008,7 +1241,7 @@ class _AddCourseDialogState extends State<_AddCourseDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add new course'),
+      title: const Text('Create course'),
       content: SingleChildScrollView(
         child: SizedBox(
           width: 520,
@@ -1017,133 +1250,243 @@ class _AddCourseDialogState extends State<_AddCourseDialog> {
             children: <Widget>[
               TextField(
                 controller: _titleController,
-                decoration: const InputDecoration(labelText: 'Course title'),
+                decoration: const InputDecoration(
+                  labelText: 'Course title *',
+                  hintText: 'Enter course title',
+                ),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      value: _category,
-                      items: const <String>[
-                            '3D Design',
-                            'Graphic Design',
-                            'Music',
-                            'Web Design',
-                            'Development',
-                          ]
-                          .map(
-                            (String value) => DropdownMenuItem<String>(
-                              value: value,
-                              child: Text(value),
-                            ),
-                          )
-                          .toList(growable: false),
-                      onChanged: (String? value) {
-                        if (value == null) return;
-                        setState(() => _category = value);
-                      },
-                      decoration: const InputDecoration(labelText: 'Category'),
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final bool stackFields = constraints.maxWidth < 420;
+
+                  final Widget categoryField = DropdownButtonFormField<String>(
+                    value: _category,
+                    isExpanded: true,
+                    items: const <String>[
+                          '3D Design',
+                          'Graphic Design',
+                          'Music',
+                          'Web Design',
+                          'Development',
+                        ]
+                        .map(
+                          (String value) => DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value, overflow: TextOverflow.ellipsis),
+                          ),
+                        )
+                        .toList(growable: false),
+                    onChanged: (String? value) {
+                      if (value == null) return;
+                      setState(() => _category = value);
+                    },
+                    decoration: const InputDecoration(
+                      labelText: 'Category *',
+                      hintText: 'Select a category',
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      value: _courseType,
-                      items: const <String>['Online', 'Offline', 'Hybrid']
-                          .map(
-                            (String value) => DropdownMenuItem<String>(
-                              value: value,
-                              child: Text(value),
-                            ),
-                          )
-                          .toList(growable: false),
-                      onChanged: (String? value) {
-                        if (value == null) return;
-                        setState(() => _courseType = value);
-                      },
-                      decoration: const InputDecoration(labelText: 'Type'),
-                    ),
-                  ),
-                ],
+                  );
+
+                  final Widget courseTypeField =
+                      DropdownButtonFormField<String>(
+                        value: _courseType,
+                        isExpanded: true,
+                        items: const <String>['Online', 'Offline', 'Hybrid']
+                            .map(
+                              (String value) => DropdownMenuItem<String>(
+                                value: value,
+                                child: Text(
+                                  value,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(growable: false),
+                        onChanged: (String? value) {
+                          if (value == null) return;
+                          setState(() => _courseType = value);
+                        },
+                        decoration: const InputDecoration(
+                          labelText: 'Course type',
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
+                        ),
+                      );
+
+                  if (stackFields) {
+                    return Column(
+                      children: <Widget>[
+                        categoryField,
+                        const SizedBox(height: 12),
+                        courseTypeField,
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: <Widget>[
+                      Expanded(child: categoryField),
+                      const SizedBox(width: 12),
+                      Expanded(child: courseTypeField),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 12),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      value: _level,
-                      items: const <String>[
-                            'Beginner',
-                            'Intermediate',
-                            'Advanced',
-                          ]
-                          .map(
-                            (String value) => DropdownMenuItem<String>(
-                              value: value,
-                              child: Text(value),
-                            ),
-                          )
-                          .toList(growable: false),
-                      onChanged: (String? value) {
-                        if (value == null) return;
-                        setState(() => _level = value);
-                      },
-                      decoration: const InputDecoration(labelText: 'Level'),
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final bool stackFields = constraints.maxWidth < 420;
+
+                  final Widget levelField = DropdownButtonFormField<String>(
+                    value: _level,
+                    isExpanded: true,
+                    items: const <String>[
+                          'Beginner',
+                          'Intermediate',
+                          'Advanced',
+                        ]
+                        .map(
+                          (String value) => DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value, overflow: TextOverflow.ellipsis),
+                          ),
+                        )
+                        .toList(growable: false),
+                    onChanged: (String? value) {
+                      if (value == null) return;
+                      setState(() => _level = value);
+                    },
+                    decoration: const InputDecoration(
+                      labelText: 'Level',
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      value: _language,
-                      items: const <String>['English', 'Arabic', 'French']
-                          .map(
-                            (String value) => DropdownMenuItem<String>(
-                              value: value,
-                              child: Text(value),
-                            ),
-                          )
-                          .toList(growable: false),
-                      onChanged: (String? value) {
-                        if (value == null) return;
-                        setState(() => _language = value);
-                      },
-                      decoration: const InputDecoration(labelText: 'Language'),
+                  );
+
+                  final Widget languageField = DropdownButtonFormField<String>(
+                    value: _language,
+                    isExpanded: true,
+                    items: const <String>['English', 'Arabic', 'French']
+                        .map(
+                          (String value) => DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value, overflow: TextOverflow.ellipsis),
+                          ),
+                        )
+                        .toList(growable: false),
+                    onChanged: (String? value) {
+                      if (value == null) return;
+                      setState(() => _language = value);
+                    },
+                    decoration: const InputDecoration(
+                      labelText: 'Language made in',
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                     ),
-                  ),
-                ],
+                  );
+
+                  if (stackFields) {
+                    return Column(
+                      children: <Widget>[
+                        levelField,
+                        const SizedBox(height: 16),
+                        languageField,
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: <Widget>[
+                      Expanded(child: levelField),
+                      const SizedBox(width: 12),
+                      Expanded(child: languageField),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final bool stackFields = constraints.maxWidth < 420;
+
+                  final Widget priceField = TextField(
+                    controller: _priceController,
+                    enabled: !_freeCourse,
+                    decoration: InputDecoration(
+                      labelText: 'Course price (\$)',
+                      hintText: _freeCourse ? 'Free course' : null,
+                    ),
+                  );
+
+                  final Widget monthsField = TextField(
+                    controller: _monthsController,
+                    enabled: _limitedTime,
+                    decoration: InputDecoration(
+                      labelText: 'Number of month',
+                      hintText: _limitedTime ? null : 'Enable limited time',
+                    ),
+                  );
+
+                  if (stackFields) {
+                    return Column(
+                      children: <Widget>[
+                        priceField,
+                        const SizedBox(height: 16),
+                        monthsField,
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: <Widget>[
+                      Expanded(child: priceField),
+                      const SizedBox(width: 12),
+                      Expanded(child: monthsField),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 12),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: TextField(
-                      controller: _priceController,
-                      decoration: const InputDecoration(labelText: 'Price'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: _monthsController,
-                      decoration: const InputDecoration(labelText: 'Months'),
-                    ),
-                  ),
-                ],
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _freeCourse,
+                title: const Text('Check if this is a free course'),
+                onChanged:
+                    (bool value) => setState(() {
+                      _freeCourse = value;
+                      if (value) {
+                        _priceController.clear();
+                      }
+                    }),
               ),
               const SizedBox(height: 8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                value: _freeCourse,
-                title: const Text('Free course'),
-                onChanged: (bool value) => setState(() => _freeCourse = value),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
                 value: _limitedTime,
-                title: const Text('Limited access time'),
-                onChanged: (bool value) => setState(() => _limitedTime = value),
+                title: const Text('Limited time'),
+                onChanged:
+                    (bool value) => setState(() {
+                      _limitedTime = value;
+                      if (!value) {
+                        _monthsController.clear();
+                      }
+                    }),
               ),
+              const SizedBox(height: 12),
             ],
           ),
         ),

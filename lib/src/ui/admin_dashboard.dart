@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'dart:developer' as developer;
 
@@ -20,72 +19,222 @@ class AdminDashboard extends StatefulWidget {
 }
 
 class _AdminDashboardState extends State<AdminDashboard> {
-  bool _showRightMenu = false;
-  bool _showLeftMenu = false;
-  int _mobileTabIndex = 0;
-  bool _showManageCourses = false;
-  bool _showManageProfile = false;
   String _selectedMenuItem = 'Dashboard';
+  bool _showRightMenu = false;
 
-  String _getUserInitials(UserProfile? user) {
-    final String name = (user?.name ?? 'John Doe').trim();
-    final List<String> parts = name.split(RegExp(r'\s+'));
-    if (parts.isEmpty) {
-      return 'JD';
+  Widget _buildSelectedPage({
+    required AcademyController controller,
+    required UserProfile? user,
+    required bool isWide,
+  }) {
+    switch (_selectedMenuItem) {
+      case 'Courses':
+        return CoursesListScreen(
+          controller: controller,
+          onDashboardTap: () => _setSelected('Dashboard'),
+          onManageCoursesTap: () => _setSelected('Courses'),
+        );
+      default:
+        return _buildDashboardPage(
+          controller: controller,
+          user: user,
+          isWide: isWide,
+        );
     }
-    if (parts.length == 1) {
-      return parts.first.characters.take(2).toString().toUpperCase();
-    }
-    return '${parts.first.characters.first}${parts.last.characters.first}'
-        .toUpperCase();
   }
 
-  Widget _buildMobileUserAvatar(UserProfile? user) {
-    if (user?.photoUrl != null && user!.photoUrl!.isNotEmpty) {
-      return CircleAvatar(
-        radius: 18,
-        backgroundColor: Colors.white.withOpacity(0.12),
-        child: ClipOval(
-          child: Image.network(
-            user.photoUrl!,
-            width: 36,
-            height: 36,
-            fit: BoxFit.cover,
-            errorBuilder: (
-              BuildContext context,
-              Object error,
-              StackTrace? stackTrace,
-            ) {
-              return CircleAvatar(
-                radius: 16,
-                backgroundColor: const Color(0xFF4B7FFF),
-                child: Text(
-                  _getUserInitials(user),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+  Widget _buildDashboardPage({
+    required AcademyController controller,
+    required UserProfile? user,
+    required bool isWide,
+  }) {
+    final int totalCourses = controller.courses.length;
+    final int totalLessons = controller.courses.fold<int>(
+      0,
+      (int sum, Course course) => sum + course.lessons.length,
+    );
+    final int totalEnrollments = controller.enrolledCount;
+    final int totalStudents = math.max(9, controller.enrolledCount + 3);
+
+    final List<_StatCardData> stats = <_StatCardData>[
+      _StatCardData(
+        icon: Icons.menu_book_outlined,
+        value: totalCourses.toString(),
+        label: 'Number courses',
+      ),
+      _StatCardData(
+        icon: Icons.play_circle_outline,
+        value: totalLessons.toString(),
+        label: 'Number of lessons',
+      ),
+      _StatCardData(
+        icon: Icons.how_to_reg_outlined,
+        value: totalEnrollments.toString(),
+        label: 'Number of enrolment',
+      ),
+      _StatCardData(
+        icon: Icons.groups_outlined,
+        value: totalStudents.toString(),
+        label: 'Number of student',
+      ),
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      children: <Widget>[
+        _AdminContentCard(
+          title: 'Admin Dashboard',
+          subtitle: 'Welcome back, ${user?.name ?? 'John Doe'}',
+          icon: Icons.dashboard_outlined,
+        ),
+        const SizedBox(height: 16),
+        _Panel(
+          height: 128,
+          child: _QuickActionsPanel(
+            onAddCourse: () async {
+              // Open the Add Course dialog directly from dashboard
+              await showAddCourseDialog(context, controller);
+            },
+            onAddLesson: () {
+              _setSelected('Courses');
+            },
+            onAddStudent: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Add student is coming soon.')),
+              );
+            },
+            onEnrolStudent: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Enrol student is coming soon.')),
               );
             },
           ),
         ),
-      );
-    } else {
-      return CircleAvatar(
-        radius: 18,
-        backgroundColor: const Color(0xFF4B7FFF),
-        child: Text(
-          _getUserInitials(user),
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
+        const SizedBox(height: 16),
+        _Panel(
+          height: 250,
+          child: instrument(
+            'RevenueChartCard',
+            _RevenueChartCard(
+              title: 'ADMIN REVENUE THIS YEAR',
+              accent: const Color(0xFF6E7CFB),
+            ),
           ),
         ),
-      );
-    }
+        const SizedBox(height: 16),
+        _buildStatGrid(
+          stats: stats,
+          crossAxisCount: isWide ? 4 : 2,
+          childAspectRatio: isWide ? 2.55 : 1.65,
+        ),
+        const SizedBox(height: 16),
+        if (isWide)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                flex: 4,
+                child: _Panel(
+                  height: 330,
+                  child: instrument(
+                    'CourseOverviewCard',
+                    _CourseOverviewCard(
+                      activeCourses: totalCourses,
+                      pendingCourses: math.max(
+                        0,
+                        controller.bundles.length - 4,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                flex: 6,
+                child: _Panel(
+                  height: 330,
+                  child: instrument(
+                    'WithdrawalCard',
+                    _WithdrawalCard(courses: controller.courses),
+                  ),
+                ),
+              ),
+            ],
+          )
+        else ...<Widget>[
+          _Panel(
+            height: 280,
+            child: instrument(
+              'CourseOverviewCard',
+              _CourseOverviewCard(
+                activeCourses: totalCourses,
+                pendingCourses: math.max(0, controller.bundles.length - 4),
+                compact: true,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          _Panel(
+            height: 280,
+            child: instrument(
+              'WithdrawalCard',
+              _WithdrawalCard(courses: controller.courses),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  void _setSelected(String item) {
+    setState(() {
+      _selectedMenuItem = item;
+    });
+    debugPrint('[ADMIN] Selected: $item');
+  }
+
+  Future<void> _openManageProfilePage({
+    required BuildContext context,
+    required AcademyController controller,
+    required UserProfile? user,
+  }) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder:
+            (BuildContext routeContext) => Scaffold(
+              appBar: AppBar(
+                title: const Text('Manage profile'),
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF213044),
+                elevation: 0.5,
+              ),
+              body: SafeArea(
+                child: _ManageProfileScreen(
+                  controller: controller,
+                  user: user,
+                  onDashboardTap: () {
+                    Navigator.of(routeContext).pop();
+                    _setSelected('Dashboard');
+                  },
+                  onManageCoursesTap: () {
+                    Navigator.of(routeContext).pop();
+                    _setSelected('Courses');
+                  },
+                ),
+              ),
+            ),
+      ),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedMenuItem = 'Dashboard';
+    // Ensure there's always a default page and log initial state.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      debugPrint('[ADMIN] initial selected=$_selectedMenuItem');
+    });
   }
 
   @override
@@ -95,684 +244,133 @@ class _AdminDashboardState extends State<AdminDashboard> {
       builder: (BuildContext context, Widget? child) {
         final AcademyController controller = widget.controller;
         final UserProfile? user = controller.user;
-        final int totalCourses = controller.courses.length;
-        final int totalLessons = controller.courses.fold<int>(
-          0,
-          (int sum, Course course) => sum + course.lessons.length,
+        final bool isWide = MediaQuery.of(context).size.width > 900;
+        final Widget mainContent = _buildSelectedPage(
+          controller: controller,
+          user: user,
+          isWide: isWide,
         );
-        final int totalEnrollments = controller.enrolledCount;
-        final int totalStudents = math.max(9, controller.enrolledCount + 3);
-        final List<_StatCardData> stats = <_StatCardData>[
-          _StatCardData(
-            icon: Icons.menu_book_outlined,
-            value: totalCourses.toString(),
-            label: 'Number courses',
-          ),
-          _StatCardData(
-            icon: Icons.play_circle_outline,
-            value: totalLessons.toString(),
-            label: 'Number of lessons',
-          ),
-          _StatCardData(
-            icon: Icons.how_to_reg_outlined,
-            value: totalEnrollments.toString(),
-            label: 'Number of enrolment',
-          ),
-          _StatCardData(
-            icon: Icons.groups_outlined,
-            value: totalStudents.toString(),
-            label: 'Number of student',
-          ),
-        ];
 
-        return LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final bool isWide = constraints.maxWidth >= 1100;
-            final bool isMobileApp = constraints.maxWidth < 700;
-            final bool forceMobileLayout =
-                defaultTargetPlatform == TargetPlatform.android ||
-                defaultTargetPlatform == TargetPlatform.iOS;
-            final bool showManageCourses = _showManageCourses;
-            final bool showManageProfile = _showManageProfile;
+        // Log current selection for debugging each rebuild.
+        debugPrint('[ADMIN BUILD] selected=$_selectedMenuItem isWide=$isWide');
 
-            if (isMobileApp || forceMobileLayout) {
-              return _buildMobileScaffold(
-                context: context,
-                user: user,
-                stats: stats,
-                totalCourses: totalCourses,
-                controller: controller,
-              );
-            }
-
-            return Scaffold(
-              backgroundColor: const Color(0xFFF3F5F9),
-              body: SafeArea(
-                child: Row(
-                  children: <Widget>[
-                    if (isWide) ...<Widget>[
-                      AdminSidebarPanel(
-                        user: user,
-                        manageCoursesActive: showManageCourses,
-                        manageProfileActive: showManageProfile,
-                        onDashboardTap: () {
-                          setState(() {
-                            _showManageCourses = false;
-                            _showManageProfile = false;
-                          });
-                        },
-                        onManageCoursesTap: () {
-                          setState(() {
-                            _showManageCourses = true;
-                            _showManageProfile = false;
-                          });
-                        },
-                        onManageProfileTap: () {
-                          setState(() {
-                            _showManageCourses = false;
-                            _showManageProfile = true;
-                          });
-                        },
-                      ),
-                    ],
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                        child: Column(
-                          children: <Widget>[
-                            if (!showManageProfile) ...<Widget>[
-                              _AdminTopBar(
-                                user: user,
-                                onLogoTap: () {},
-                                onLogout: controller.logout,
-                              ),
-                              const SizedBox(height: 16),
-                            ],
-                            Expanded(
-                              child:
-                                  _selectedMenuItem == 'Manage profile'
-                                      ? _ManageProfileScreen(
-                                        controller: controller,
-                                        user: user,
-                                        onDashboardTap: () {
-                                          setState(() {
-                                            _selectedMenuItem = 'Dashboard';
-                                            _showManageCourses = false;
-                                            _showManageProfile = false;
-                                          });
-                                        },
-                                        onManageCoursesTap: () {
-                                          setState(() {
-                                            _selectedMenuItem = 'Courses';
-                                            _showManageCourses = true;
-                                            _showManageProfile = false;
-                                          });
-                                        },
-                                      )
-                                      : _selectedMenuItem == 'Courses'
-                                      ? CoursesListScreen(
-                                        controller: controller,
-                                        onDashboardTap: () {
-                                          setState(() {
-                                            _selectedMenuItem = 'Dashboard';
-                                            _showManageCourses = false;
-                                            _showManageProfile = false;
-                                          });
-                                        },
-                                        onManageCoursesTap: () {
-                                          setState(() {
-                                            _selectedMenuItem = 'Courses';
-                                            _showManageCourses = true;
-                                            _showManageProfile = false;
-                                          });
-                                        },
-                                      )
-                                      : Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: <Widget>[
-                                          Expanded(
-                                            child: ListView(
-                                              children: <Widget>[
-                                                _Panel(
-                                                  height: 250,
-                                                  child: instrument(
-                                                    'RevenueChartCard',
-                                                    _RevenueChartCard(
-                                                      title:
-                                                          'ADMIN REVENUE THIS YEAR',
-                                                      accent: const Color(
-                                                        0xFF6E7CFB,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 16),
-                                                _Panel(
-                                                  height: 120,
-                                                  child: _QuickActionsPanel(),
-                                                ),
-                                                const SizedBox(height: 16),
-                                                _buildStatGrid(
-                                                  stats: stats,
-                                                  crossAxisCount:
-                                                      isWide ? 4 : 2,
-                                                  childAspectRatio:
-                                                      isWide ? 2.55 : 1.65,
-                                                ),
-                                                const SizedBox(height: 16),
-                                                if (isWide)
-                                                  Row(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: <Widget>[
-                                                      Expanded(
-                                                        flex: 4,
-                                                        child: _Panel(
-                                                          height: 330,
-                                                          child: instrument(
-                                                            'CourseOverviewCard',
-                                                            _CourseOverviewCard(
-                                                              activeCourses:
-                                                                  totalCourses,
-                                                              pendingCourses: math.max(
-                                                                0,
-                                                                controller
-                                                                        .bundles
-                                                                        .length -
-                                                                    4,
-                                                              ),
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 16),
-                                                      Expanded(
-                                                        flex: 6,
-                                                        child: _Panel(
-                                                          height: 330,
-                                                          child: instrument(
-                                                            'WithdrawalCard',
-                                                            _WithdrawalCard(
-                                                              courses:
-                                                                  controller
-                                                                      .courses,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  )
-                                                else ...<Widget>[
-                                                  _Panel(
-                                                    height: 280,
-                                                    child: instrument(
-                                                      'CourseOverviewCard',
-                                                      _CourseOverviewCard(
-                                                        activeCourses:
-                                                            totalCourses,
-                                                        pendingCourses: math
-                                                            .max(
-                                                              0,
-                                                              controller
-                                                                      .bundles
-                                                                      .length -
-                                                                  4,
-                                                            ),
-                                                        compact: true,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 16),
-                                                  _Panel(
-                                                    height: 280,
-                                                    child: instrument(
-                                                      'WithdrawalCard',
-                                                      _WithdrawalCard(
-                                                        courses:
-                                                            controller.courses,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ],
-                                            ),
-                                          ),
-                                          if (_showRightMenu &&
-                                              isWide) ...<Widget>[
-                                            const SizedBox(width: 16),
-                                            _RightSidebarPanel(
-                                              user: user,
-                                              selectedMenuItem:
-                                                  _selectedMenuItem,
-                                              onMenuItemSelected: (
-                                                String item,
-                                              ) {
-                                                setState(() {
-                                                  _selectedMenuItem = item;
-                                                  if (item == 'Dashboard') {
-                                                    _showManageCourses = false;
-                                                    _showManageProfile = false;
-                                                  } else if (item ==
-                                                      'Courses') {
-                                                    _showManageCourses = true;
-                                                    _showManageProfile = false;
-                                                  } else if (item ==
-                                                      'Manage profile') {
-                                                    _showManageCourses = false;
-                                                    _showManageProfile = true;
-                                                  }
-                                                });
-                                                debugPrint(
-                                                  '[HOME ADMIN] Selected: $item',
-                                                );
-                                              },
-                                              onClose: () {
-                                                setState(() {
-                                                  _showRightMenu = false;
-                                                });
-                                              },
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+        if (isWide) {
+          return Scaffold(
+            backgroundColor: const Color(0xFFF3F5F9),
+            appBar: AppBar(
+              title: const Text('Academy Admin'),
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF213044),
+              elevation: 0.5,
+              actions: <Widget>[
+                IconButton(
+                  tooltip: 'Log out',
+                  onPressed: () {
+                    widget.controller.logout();
+                  },
+                  icon: const Icon(Icons.logout, size: 20),
                 ),
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: 'Menu',
+                  onPressed: () {
+                    setState(() {
+                      _showRightMenu = !_showRightMenu;
+                    });
+                  },
+                  icon: Icon(_showRightMenu ? Icons.close : Icons.menu),
+                ),
+              ],
+            ),
+            body: SafeArea(
+              child: Row(
+                children: <Widget>[
+                  Expanded(child: mainContent),
+                  if (_showRightMenu)
+                    AdminSidebarPanel(
+                      user: user,
+                      manageCoursesActive: _selectedMenuItem == 'Courses',
+                      manageProfileActive:
+                          _selectedMenuItem == 'Manage profile',
+                      onDashboardTap: () {
+                        _setSelected('Dashboard');
+                        setState(() {
+                          _showRightMenu = false;
+                        });
+                      },
+                      onManageCoursesTap: () {
+                        _setSelected('Courses');
+                        setState(() {
+                          _showRightMenu = false;
+                        });
+                      },
+                      onManageProfileTap: () {
+                        setState(() {
+                          _showRightMenu = false;
+                        });
+                        _openManageProfilePage(
+                          context: context,
+                          controller: controller,
+                          user: user,
+                        );
+                      },
+                      onClose: () {
+                        setState(() {
+                          _showRightMenu = false;
+                        });
+                      },
+                    ),
+                ],
               ),
-            );
-          },
+            ),
+          );
+        }
+
+        // Mobile layout: use drawer
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Academy Admin'),
+            backgroundColor: Colors.white,
+            foregroundColor: const Color(0xFF213044),
+            elevation: 0.5,
+            actions: <Widget>[
+              IconButton(
+                tooltip: 'Log out',
+                onPressed: () {
+                  widget.controller.logout();
+                },
+                icon: const Icon(Icons.logout, size: 20),
+              ),
+            ],
+          ),
+          drawer: Drawer(
+            child: SafeArea(
+              child: AdminSidebarPanel(
+                user: user,
+                manageCoursesActive: _selectedMenuItem == 'Courses',
+                manageProfileActive: _selectedMenuItem == 'Manage profile',
+                onDashboardTap: () {
+                  Navigator.of(context).maybePop();
+                  _setSelected('Dashboard');
+                },
+                onManageCoursesTap: () {
+                  Navigator.of(context).maybePop();
+                  _setSelected('Courses');
+                },
+                onManageProfileTap: () async {
+                  Navigator.of(context).maybePop();
+                  await _openManageProfilePage(
+                    context: context,
+                    controller: controller,
+                    user: user,
+                  );
+                },
+              ),
+            ),
+          ),
+          body: SafeArea(child: mainContent),
         );
       },
-    );
-  }
-
-  Widget _buildMobileScaffold({
-    required BuildContext context,
-    required UserProfile? user,
-    required List<_StatCardData> stats,
-    required int totalCourses,
-    required AcademyController controller,
-  }) {
-    return Scaffold(
-      // Prevent the scaffold from resizing when the IME (keyboard) appears,
-      // which avoids layout jumps that differ from web behavior on emulator.
-      resizeToAvoidBottomInset: false,
-      backgroundColor: const Color(0xFFF3F5F9),
-      drawer: Drawer(
-        backgroundColor: Colors.white,
-        child: SafeArea(
-          child: _RightSidebarPanel(
-            user: user,
-            selectedMenuItem: _selectedMenuItem,
-            onMenuItemSelected: (String item) {
-              setState(() {
-                _selectedMenuItem = item;
-                if (item == 'Dashboard') {
-                  _showManageCourses = false;
-                  _showManageProfile = false;
-                } else if (item == 'Courses') {
-                  _showManageCourses = true;
-                  _showManageProfile = false;
-                } else if (item == 'Manage profile') {
-                  _showManageCourses = false;
-                  _showManageProfile = true;
-                }
-              });
-              debugPrint('[MOBILE] Selected: $item');
-
-              // On mobile, open certain admin pages as full-screen routes
-              if (item == 'Manage profile') {
-                // close drawer first
-                Navigator.of(context).maybePop();
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder:
-                        (BuildContext navCtx) => Scaffold(
-                          appBar: AppBar(
-                            title: const Text('Manage profile'),
-                            backgroundColor: const Color(0xFF213044),
-                          ),
-                          body: _ManageProfileScreen(
-                            controller: controller,
-                            user: user,
-                            onDashboardTap: () {
-                              setState(() {
-                                _selectedMenuItem = 'Dashboard';
-                                _showManageCourses = false;
-                                _showManageProfile = false;
-                              });
-                              Navigator.of(context).pop();
-                            },
-                            onManageCoursesTap: () {
-                              setState(() {
-                                _selectedMenuItem = 'Courses';
-                                _showManageCourses = true;
-                                _showManageProfile = false;
-                              });
-                              Navigator.of(context).pop();
-                            },
-                          ),
-                        ),
-                  ),
-                );
-              } else if (item == 'Courses') {
-                Navigator.of(context).maybePop();
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder:
-                        (BuildContext navCtx) => Scaffold(
-                          appBar: AppBar(
-                            title: const Text('Courses'),
-                            backgroundColor: const Color(0xFF213044),
-                          ),
-                          body: CoursesListScreen(
-                            controller: controller,
-                            onDashboardTap: () {
-                              setState(() {
-                                _selectedMenuItem = 'Dashboard';
-                                _showManageCourses = false;
-                                _showManageProfile = false;
-                              });
-                              Navigator.of(context).pop();
-                            },
-                            onManageCoursesTap: () {
-                              setState(() {
-                                _selectedMenuItem = 'Courses';
-                                _showManageCourses = true;
-                                _showManageProfile = false;
-                              });
-                              Navigator.of(context).pop();
-                            },
-                          ),
-                        ),
-                  ),
-                );
-              }
-            },
-            onClose: () => Navigator.of(context).maybePop(),
-          ),
-        ),
-      ),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF213044),
-        elevation: 0,
-        toolbarHeight: 78,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
-        ),
-        foregroundColor: Colors.white,
-        titleSpacing: 0,
-        leading: Container(
-          margin: const EdgeInsets.only(left: 12, top: 10, bottom: 10),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: const BoxDecoration(shape: BoxShape.circle),
-            child: ClipOval(
-              child: Image.asset(
-                'assets/logo.png',
-                width: 36,
-                height: 36,
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            const Text(
-              'Academy Admin',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            Text(
-              user?.name ?? 'John Doe',
-              style: const TextStyle(fontSize: 11, color: Colors.white70),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          // Menu icon to open the left drawer on mobile/emulator
-          Container(
-            margin: const EdgeInsets.only(right: 8, top: 10, bottom: 10),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white24),
-            ),
-            child: Builder(
-              builder: (BuildContext ctx) {
-                return IconButton(
-                  icon: const Icon(Icons.menu, color: Colors.white, size: 20),
-                  onPressed: () {
-                    Scaffold.of(ctx).openDrawer();
-                  },
-                  tooltip: 'Menu',
-                );
-              },
-            ),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'Account',
-            onSelected: (String value) {
-              if (value == 'logout') {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted) {
-                    controller.logout();
-                  }
-                });
-              }
-            },
-            itemBuilder:
-                (BuildContext context) => <PopupMenuEntry<String>>[
-                  const PopupMenuItem<String>(
-                    value: 'logout',
-                    child: Row(
-                      children: <Widget>[
-                        Icon(Icons.logout, size: 18),
-                        SizedBox(width: 8),
-                        Text('Log out'),
-                      ],
-                    ),
-                  ),
-                ],
-            child: Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: _buildMobileUserAvatar(user),
-            ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: IndexedStack(
-          index: _mobileTabIndex,
-          children: <Widget>[
-            _MobileDashboardPage(
-              children: <Widget>[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: <Color>[Color(0xFFEEF2FF), Color(0xFFE0F2FE)],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        'Welcome back, ${user?.name ?? 'John Doe'}',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF213044),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Track revenue, requests, and course activity from one place.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF5B6577),
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _Panel(height: 160, child: _QuickActionsPanel()),
-                const SizedBox(height: 16),
-                _Panel(
-                  height: 260,
-                  child: instrument(
-                    'RevenueChartCard',
-                    _RevenueChartCard(
-                      title: 'ADMIN REVENUE THIS YEAR',
-                      accent: const Color(0xFF6E7CFB),
-                      compact: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _buildStatGrid(
-                  stats: stats,
-                  crossAxisCount: 2,
-                  childAspectRatio: 1.42,
-                ),
-                const SizedBox(height: 16),
-                _Panel(
-                  height: 300,
-                  child: instrument(
-                    'CourseOverviewCard',
-                    _CourseOverviewCard(
-                      activeCourses: totalCourses,
-                      pendingCourses: math.max(
-                        0,
-                        controller.bundles.length - 4,
-                      ),
-                      compact: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _Panel(
-                  height: 310,
-                  child: _WithdrawalCard(
-                    courses: controller.courses,
-                    compact: true,
-                  ),
-                ),
-              ],
-            ),
-            _MobileDashboardPage(
-              children: <Widget>[
-                _Panel(
-                  height: 220,
-                  child: _RevenueChartCard(
-                    title: 'ADMIN REVENUE THIS YEAR',
-                    accent: const Color(0xFF6E7CFB),
-                    compact: true,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _buildStatGrid(
-                  stats: stats,
-                  crossAxisCount: 2,
-                  childAspectRatio: 1.35,
-                ),
-                const SizedBox(height: 16),
-                _Panel(
-                  height: 340,
-                  child: _CourseOverviewCard(
-                    activeCourses: totalCourses,
-                    pendingCourses: math.max(0, controller.bundles.length - 4),
-                    compact: true,
-                  ),
-                ),
-              ],
-            ),
-            _MobileDashboardPage(
-              children: <Widget>[
-                _Panel(
-                  height: 220,
-                  child: _WithdrawalCard(
-                    courses: controller.courses,
-                    compact: true,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _Panel(
-                  height: 240,
-                  child: _CourseOverviewCard(
-                    activeCourses: totalCourses,
-                    pendingCourses: math.max(0, controller.bundles.length - 4),
-                    compact: true,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _buildStatGrid(
-                  stats: stats,
-                  crossAxisCount: 2,
-                  childAspectRatio: 1.42,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 18,
-                offset: const Offset(0, -4),
-              ),
-            ],
-          ),
-          child: NavigationBar(
-            selectedIndex: _mobileTabIndex,
-            height: 70,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            onDestinationSelected: (int index) {
-              setState(() {
-                _mobileTabIndex = index;
-              });
-            },
-            destinations: const <NavigationDestination>[
-              NavigationDestination(
-                icon: Icon(Icons.dashboard_outlined),
-                selectedIcon: Icon(Icons.dashboard),
-                label: 'Overview',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                selectedIcon: Icon(Icons.menu_book),
-                label: 'Courses',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.receipt_long_outlined),
-                selectedIcon: Icon(Icons.receipt_long),
-                label: 'Requests',
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
@@ -797,7 +395,60 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 }
 
-/// Helper to instrument widget construction with a timeline event.
+class _AdminContentCard extends StatelessWidget {
+  const _AdminContentCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE6EBF2)),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x11000000),
+              blurRadius: 14,
+              offset: Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(icon, size: 42, color: const Color(0xFF4F7CF6)),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1E2A3A),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              style: const TextStyle(fontSize: 14, color: Color(0xFF5B6577)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 Widget instrument(String name, Widget child) {
   return Builder(
     builder: (BuildContext context) {
@@ -1293,126 +944,6 @@ class _AdminTopBar extends StatelessWidget {
   }
 }
 
-class _RightSidebarPanel extends StatelessWidget {
-  const _RightSidebarPanel({
-    required this.user,
-    required this.selectedMenuItem,
-    required this.onMenuItemSelected,
-    this.onClose,
-  });
-
-  final UserProfile? user;
-  final String selectedMenuItem;
-  final ValueChanged<String> onMenuItemSelected;
-  final VoidCallback? onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 280,
-      margin: const EdgeInsets.fromLTRB(0, 12, 12, 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x12000000),
-            blurRadius: 20,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: <Color>[Color(0xFFF4FAFF), Color(0xFFEAF0FF)],
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                CircleAvatar(
-                  radius: 32,
-                  backgroundColor: const Color(0xFF6A4EEB),
-                  child: Text(
-                    user?.name != null && user!.name!.isNotEmpty
-                        ? user!.name!
-                            .split(' ')
-                            .map((String part) => part.characters.first)
-                            .join()
-                            .toUpperCase()
-                        : 'JD',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  user?.name ?? 'John Doe',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF2D3748),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'NAVIGATION',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF718096),
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView.separated(
-              shrinkWrap: true,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              itemCount: _sidebarItemsWithIcons.length,
-              separatorBuilder:
-                  (BuildContext context, int index) => const Divider(
-                    height: 1,
-                    thickness: 0.5,
-                    indent: 40,
-                    endIndent: 20,
-                    color: Color(0xFFE8ECF2),
-                  ),
-              itemBuilder: (BuildContext context, int index) {
-                final String label = _sidebarItemsWithIcons.keys.elementAt(
-                  index,
-                );
-                final IconData icon = _sidebarItemsWithIcons[label]!;
-                final bool isLast = index == _sidebarItemsWithIcons.length - 1;
-                final bool isSelected = selectedMenuItem == label;
-                return _SidebarMenuItem(
-                  label: label,
-                  icon: icon,
-                  isLast: isLast,
-                  isSelected: isSelected,
-                  onSelected: onMenuItemSelected,
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _SidebarMenuItem extends StatelessWidget {
   const _SidebarMenuItem({
     required this.label,
@@ -1575,443 +1106,1134 @@ class _ManageProfileScreen extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final UserProfile? profile = user ?? controller.user;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Container(
-            height: 52,
-            alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            color: Colors.white,
-            child: const Row(
-              children: <Widget>[
-                Icon(
-                  Icons.manage_accounts_outlined,
-                  size: 18,
-                  color: Color(0xFF2D3748),
+  Widget _buildBasicInfoCard(BuildContext context, UserProfile? profile) {
+    return _sectionCard(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text(
+              'BASIC INFO',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF4F5E72),
+              ),
+            ),
+            const SizedBox(height: 10),
+            LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final bool stackNames = constraints.maxWidth < 420;
+                if (stackNames) {
+                  return Column(
+                    children: <Widget>[
+                      _labelField(
+                        'First name',
+                        initialValue: _firstName(profile),
+                      ),
+                      const SizedBox(height: 12),
+                      _labelField(
+                        'Last name',
+                        initialValue: _lastName(profile),
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _labelField(
+                        'First name',
+                        initialValue: _firstName(profile),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _labelField(
+                        'Last name',
+                        initialValue: _lastName(profile),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            _labelField(
+              'Email',
+              initialValue: profile?.email ?? 'admin@example.com',
+            ),
+            const SizedBox(height: 12),
+            _labelField(
+              'Facebook link',
+              initialValue: 'http://www.facebook.com/admin',
+            ),
+            const SizedBox(height: 12),
+            _labelField(
+              'Twitter link',
+              initialValue: 'http://www.twitter.com/mobins',
+            ),
+            const SizedBox(height: 12),
+            _labelField(
+              'Linkedin link',
+              initialValue: 'http://www.linkedin.com/admin',
+            ),
+            const SizedBox(height: 12),
+            _labelField(
+              'A short title about yourself',
+              initialValue:
+                  'Adobe Certified Instructor & Adobe Certified Expert',
+            ),
+            const SizedBox(height: 12),
+            _labelField(
+              'Skills',
+              initialValue: 'Write your skill and click the enter button',
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Biography',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF2D3748),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFE1E7F0)),
+                color: Colors.white,
+              ),
+              child: TextFormField(
+                initialValue:
+                    'Sharing is who I am, and teaching is where I am at my best. I want to carry what I\'ve shown you into a bright future.',
+                maxLines: 7,
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.all(12),
                 ),
-                SizedBox(width: 8),
-                Text(
-                  'Manage profile',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF2D3748),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Photo (The image size should be any square image)',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF2D3748),
+              ),
+            ),
+            const SizedBox(height: 6),
+            LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final bool stackPhotoControls = constraints.maxWidth < 520;
+                final Widget filePicker = Expanded(
+                  child: Container(
+                    height: 38,
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: const Color(0xFFE1E7F0)),
+                    ),
+                    child: const Text(
+                      'Choose file',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF516075)),
+                    ),
+                  ),
+                );
+
+                final Widget browseButton = SizedBox(
+                  height: 38,
+                  child: OutlinedButton(
+                    onPressed: () {},
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Color(0xFFE1E7F0)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    child: const Text('Browse'),
+                  ),
+                );
+
+                if (stackPhotoControls) {
+                  return Column(
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          CircleAvatar(
+                            radius: 18,
+                            backgroundColor: const Color(0xFF3767F6),
+                            child: Text(
+                              (profile?.name ?? 'John Doe')
+                                  .trim()
+                                  .split(RegExp(r'\\s+'))
+                                  .map(
+                                    (String part) =>
+                                        part.isNotEmpty ? part[0] : '',
+                                  )
+                                  .take(2)
+                                  .join()
+                                  .toUpperCase(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          filePicker,
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(width: double.infinity, child: browseButton),
+                    ],
+                  );
+                }
+
+                return Row(
+                  children: <Widget>[
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: const Color(0xFF3767F6),
+                      child: Text(
+                        (profile?.name ?? 'John Doe')
+                            .trim()
+                            .split(RegExp(r'\\s+'))
+                            .map(
+                              (String part) => part.isNotEmpty ? part[0] : '',
+                            )
+                            .take(2)
+                            .join()
+                            .toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    filePicker,
+                    const SizedBox(width: 10),
+                    browseButton,
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 42,
+              child: ElevatedButton(
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Profile update is mocked for the frontend demo.',
+                      ),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF6E73F5),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                child: const Text('Update profile'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPasswordCard(BuildContext context) {
+    return _sectionCard(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _labelField('Current password'),
+            const SizedBox(height: 12),
+            _labelField('New password'),
+            const SizedBox(height: 12),
+            _labelField('Confirm new password'),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 40,
+              child: ElevatedButton(
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Password update is mocked for the frontend demo.',
+                      ),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF42B5D6),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                child: const Text('Update password'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAdminInfoCard(UserProfile? profile) {
+    return _sectionCard(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text(
+              'ADMIN INFO',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF4F5E72),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: <Widget>[
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: const Color(0xFF6A4EEB),
+                  child: Text(
+                    (profile?.name ?? 'Admin')
+                        .trim()
+                        .split(RegExp(r'\\s+'))
+                        .map((String part) => part.isNotEmpty ? part[0] : '')
+                        .take(2)
+                        .join()
+                        .toUpperCase(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        profile?.name ?? 'Admin',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF2D3748),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        profile?.role ?? 'admin',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF718096),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                flex: 7,
-                child: _sectionCard(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        const Text(
-                          'BASIC INFO',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF4F5E72),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: _labelField(
-                                'First name',
-                                initialValue: _firstName(profile),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _labelField(
-                                'Last name',
-                                initialValue: _lastName(profile),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        _labelField(
-                          'Email',
-                          initialValue: profile?.email ?? 'admin@example.com',
-                        ),
-                        const SizedBox(height: 12),
-                        _labelField(
-                          'Facebook link',
-                          initialValue: 'http://www.facebook.com/admin',
-                        ),
-                        const SizedBox(height: 12),
-                        _labelField(
-                          'Twitter link',
-                          initialValue: 'http://www.twitter.com/mobins',
-                        ),
-                        const SizedBox(height: 12),
-                        _labelField(
-                          'Linkedin link',
-                          initialValue: 'http://www.linkedin.com/admin',
-                        ),
-                        const SizedBox(height: 12),
-                        _labelField(
-                          'A short title about yourself',
-                          initialValue:
-                              'Adobe Certified Instructor & Adobe Certified Expert',
-                        ),
-                        const SizedBox(height: 12),
-                        _labelField(
-                          'Skills',
-                          initialValue:
-                              'Write your skill and click the enter button',
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Biography',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xFF2D3748),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Container(
-                          decoration: BoxDecoration(
-                            border: Border.all(color: const Color(0xFFE1E7F0)),
-                            color: Colors.white,
-                          ),
-                          child: TextFormField(
-                            initialValue:
-                                'Sharing is who I am, and teaching is where I am at my best. I want to carry what I\'ve shown you into a bright future.',
-                            maxLines: 7,
-                            decoration: const InputDecoration(
-                              border: InputBorder.none,
-                              contentPadding: EdgeInsets.all(12),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Photo (The image size should be any square image)',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xFF2D3748),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: <Widget>[
-                            CircleAvatar(
-                              radius: 18,
-                              backgroundColor: const Color(0xFF3767F6),
-                              child: Text(
-                                (profile?.name ?? 'John Doe')
-                                    .trim()
-                                    .split(RegExp(r'\\s+'))
-                                    .map(
-                                      (String part) =>
-                                          part.isNotEmpty ? part[0] : '',
-                                    )
-                                    .take(2)
-                                    .join()
-                                    .toUpperCase(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Container(
-                                height: 38,
-                                alignment: Alignment.centerLeft,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  border: Border.all(
-                                    color: const Color(0xFFE1E7F0),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Choose file',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFF516075),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            SizedBox(
-                              height: 38,
-                              child: OutlinedButton(
-                                onPressed: () {},
-                                style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(
-                                    color: Color(0xFFE1E7F0),
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                                child: const Text('Browse'),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 42,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Profile update is mocked for the frontend demo.',
-                                  ),
-                                ),
-                              );
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF6E73F5),
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            ),
-                            child: const Text('Update profile'),
-                          ),
-                        ),
-                      ],
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0F4FB),
+                border: Border.all(color: const Color(0xFF6A4EEB), width: 1),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'Email',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF4F5E72),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 4),
+                  Text(
+                    profile?.email ?? 'admin@academy.com',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF2D3748),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 5,
-                child: Column(
-                  children: <Widget>[
-                    _sectionCard(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            _labelField('Current password'),
-                            const SizedBox(height: 12),
-                            _labelField('New password'),
-                            const SizedBox(height: 12),
-                            _labelField('Confirm new password'),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 40,
-                              child: ElevatedButton(
-                                onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Password update is mocked for the frontend demo.',
-                                      ),
-                                    ),
-                                  );
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF42B5D6),
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                                child: const Text('Update password'),
-                              ),
-                            ),
-                          ],
+            ),
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF5E6),
+                border: Border.all(color: const Color(0xFFD4A574), width: 1),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'Status',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF4F5E72),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: <Widget>[
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0xFF48BB78),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    _sectionCard(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            const Text(
-                              'ADMIN INFO',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF4F5E72),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: <Widget>[
-                                CircleAvatar(
-                                  radius: 24,
-                                  backgroundColor: const Color(0xFF6A4EEB),
-                                  child: Text(
-                                    (profile?.name ?? 'Admin')
-                                        .trim()
-                                        .split(RegExp(r'\s+'))
-                                        .map(
-                                          (String part) =>
-                                              part.isNotEmpty ? part[0] : '',
-                                        )
-                                        .take(2)
-                                        .join()
-                                        .toUpperCase(),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      Text(
-                                        profile?.name ?? 'Admin',
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                          color: Color(0xFF2D3748),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        profile?.role ?? 'admin',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
-                                          color: Color(0xFF718096),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF0F4FB),
-                                border: Border.all(
-                                  color: const Color(0xFF6A4EEB),
-                                  width: 1,
-                                ),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  const Text(
-                                    'Email',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF4F5E72),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    profile?.email ?? 'admin@academy.com',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                      color: Color(0xFF2D3748),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFF5E6),
-                                border: Border.all(
-                                  color: const Color(0xFFD4A574),
-                                  width: 1,
-                                ),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  const Text(
-                                    'Status',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF4F5E72),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Row(
-                                    children: <Widget>[
-                                      Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: const BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: Color(0xFF48BB78),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      const Text(
-                                        'Active Administrator',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
-                                          color: Color(0xFF2D3748),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                      const SizedBox(width: 6),
+                      const Text(
+                        'Active Administrator',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF2D3748),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    const SizedBox.shrink(),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ),
-            ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _ManageProfileEditor(
+      controller: controller,
+      profile: user ?? controller.user,
+    );
+  }
+}
+
+class _ManageProfileEditor extends StatefulWidget {
+  const _ManageProfileEditor({required this.controller, required this.profile});
+
+  final AcademyController controller;
+  final UserProfile? profile;
+
+  @override
+  State<_ManageProfileEditor> createState() => _ManageProfileEditorState();
+}
+
+class _ManageProfileEditorState extends State<_ManageProfileEditor> {
+  late final TextEditingController _firstNameController;
+  late final TextEditingController _lastNameController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _facebookController;
+  late final TextEditingController _twitterController;
+  late final TextEditingController _linkedinController;
+  late final TextEditingController _titleController;
+  late final TextEditingController _skillsController;
+  late final TextEditingController _biographyController;
+  late final TextEditingController _currentPasswordController;
+  late final TextEditingController _newPasswordController;
+  late final TextEditingController _confirmPasswordController;
+
+  String? _photoUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    final UserProfile? profile = widget.profile;
+    _firstNameController = TextEditingController(
+      text: _splitName(profile?.name).first,
+    );
+    _lastNameController = TextEditingController(
+      text: _splitName(profile?.name).last,
+    );
+    _emailController = TextEditingController(
+      text: profile?.email ?? 'admin@example.com',
+    );
+    _facebookController = TextEditingController(
+      text: 'http://www.facebook.com/admin',
+    );
+    _twitterController = TextEditingController(
+      text: 'http://www.twitter.com/mobins',
+    );
+    _linkedinController = TextEditingController(
+      text: 'http://www.linkedin.com/admin',
+    );
+    _titleController = TextEditingController(
+      text: 'Adobe Certified Instructor & Adobe Certified Expert',
+    );
+    _skillsController = TextEditingController(
+      text: 'Write your skill and click the enter button',
+    );
+    _biographyController = TextEditingController(
+      text:
+          'Sharing is who I am, and teaching is where I am at my best. I want to carry what I\'ve shown you into a bright future.',
+    );
+    _currentPasswordController = TextEditingController();
+    _newPasswordController = TextEditingController();
+    _confirmPasswordController = TextEditingController();
+    _photoUrl = profile?.photoUrl;
+  }
+
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _emailController.dispose();
+    _facebookController.dispose();
+    _twitterController.dispose();
+    _linkedinController.dispose();
+    _titleController.dispose();
+    _skillsController.dispose();
+    _biographyController.dispose();
+    _currentPasswordController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  List<String> _splitName(String? fullName) {
+    final List<String> parts = (fullName ?? 'John Doe').trim().split(
+      RegExp(r'\s+'),
+    );
+    if (parts.isEmpty) {
+      return <String>['John', 'Doe'];
+    }
+    if (parts.length == 1) {
+      return <String>[parts.first, 'Doe'];
+    }
+    return <String>[parts.first, parts.last];
+  }
+
+  String _initials(String? fullName) {
+    final List<String> parts = _splitName(fullName);
+    return parts
+        .map((String part) => part.isNotEmpty ? part[0] : '')
+        .take(2)
+        .join()
+        .toUpperCase();
+  }
+
+  Widget _sectionCard({required Widget child}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFE7EBF2)),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x0C000000),
+            blurRadius: 18,
+            offset: Offset(0, 6),
           ),
         ],
       ),
+      child: child,
+    );
+  }
+
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    int maxLines = 1,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF2D3748),
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: controller,
+          maxLines: maxLines,
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(2),
+              borderSide: const BorderSide(color: Color(0xFFE1E7F0)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(2),
+              borderSide: const BorderSide(color: Color(0xFFE1E7F0)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(2),
+              borderSide: const BorderSide(color: Color(0xFF67C0D9)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickPhoto() async {
+    final String? selected = await pickDriveFile(context);
+    if (selected == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _photoUrl = selected;
+    });
+  }
+
+  ImageProvider? _profileImageProvider(String? value) {
+    if (value == null || value.isEmpty) {
+      return null;
+    }
+
+    if (value.startsWith('data:')) {
+      final UriData data = UriData.parse(value);
+      return MemoryImage(data.contentAsBytes());
+    }
+
+    return NetworkImage(value);
+  }
+
+  Future<void> _updateProfile() async {
+    try {
+      await widget.controller.updateAdminProfile(
+        firstName: _firstNameController.text,
+        lastName: _lastNameController.text,
+        email: _emailController.text,
+        photoUrl: _photoUrl ?? '',
+      );
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile updated successfully.')),
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    }
+  }
+
+  Future<void> _updatePassword() async {
+    try {
+      await widget.controller.updateAdminPassword(
+        currentPassword: _currentPasswordController.text,
+        newPassword: _newPasswordController.text,
+        confirmPassword: _confirmPasswordController.text,
+      );
+      if (!mounted) {
+        return;
+      }
+      _currentPasswordController.clear();
+      _newPasswordController.clear();
+      _confirmPasswordController.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Password updated successfully.')),
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    }
+  }
+
+  Widget _basicInfoCard(UserProfile? profile) {
+    return _sectionCard(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text(
+              'BASIC INFO',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF4F5E72),
+              ),
+            ),
+            const SizedBox(height: 10),
+            LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final bool stackNames = constraints.maxWidth < 420;
+                if (stackNames) {
+                  return Column(
+                    children: <Widget>[
+                      _field('First name', _firstNameController),
+                      const SizedBox(height: 12),
+                      _field('Last name', _lastNameController),
+                    ],
+                  );
+                }
+                return Row(
+                  children: <Widget>[
+                    Expanded(child: _field('First name', _firstNameController)),
+                    const SizedBox(width: 12),
+                    Expanded(child: _field('Last name', _lastNameController)),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            _field('Email', _emailController),
+            const SizedBox(height: 12),
+            _field('Facebook link', _facebookController),
+            const SizedBox(height: 12),
+            _field('Twitter link', _twitterController),
+            const SizedBox(height: 12),
+            _field('Linkedin link', _linkedinController),
+            const SizedBox(height: 12),
+            _field('A short title about yourself', _titleController),
+            const SizedBox(height: 12),
+            _field('Skills', _skillsController),
+            const SizedBox(height: 12),
+            const Text(
+              'Biography',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF2D3748),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFE1E7F0)),
+                color: Colors.white,
+              ),
+              child: TextFormField(
+                controller: _biographyController,
+                maxLines: 7,
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.all(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Photo (The image size should be any square image)',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF2D3748),
+              ),
+            ),
+            const SizedBox(height: 6),
+            LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final bool stackPhotoControls = constraints.maxWidth < 520;
+                final Widget preview = CircleAvatar(
+                  radius: 18,
+                  backgroundColor: const Color(0xFF3767F6),
+                  backgroundImage: _profileImageProvider(_photoUrl),
+                  child:
+                      _photoUrl != null && _photoUrl!.isNotEmpty
+                          ? null
+                          : Text(
+                            _initials(profile?.name),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                );
+
+                final Widget filePicker = Expanded(
+                  child: Container(
+                    height: 38,
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: const Color(0xFFE1E7F0)),
+                    ),
+                    child: Text(
+                      _photoUrl == null || _photoUrl!.isEmpty
+                          ? 'Choose file'
+                          : 'Selected image',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF516075),
+                      ),
+                    ),
+                  ),
+                );
+
+                final Widget browseButton = SizedBox(
+                  height: 38,
+                  child: OutlinedButton(
+                    onPressed: _pickPhoto,
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Color(0xFFE1E7F0)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    child: const Text('Browse'),
+                  ),
+                );
+
+                if (stackPhotoControls) {
+                  return Column(
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          preview,
+                          const SizedBox(width: 10),
+                          filePicker,
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(width: double.infinity, child: browseButton),
+                    ],
+                  );
+                }
+
+                return Row(
+                  children: <Widget>[
+                    preview,
+                    const SizedBox(width: 10),
+                    filePicker,
+                    const SizedBox(width: 10),
+                    browseButton,
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 42,
+              child: ElevatedButton(
+                onPressed: _updateProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF6E73F5),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                child: const Text('Update profile'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _passwordCard() {
+    return _sectionCard(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _field('Current password', _currentPasswordController),
+            const SizedBox(height: 12),
+            _field('New password', _newPasswordController),
+            const SizedBox(height: 12),
+            _field('Confirm new password', _confirmPasswordController),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 40,
+              child: ElevatedButton(
+                onPressed: _updatePassword,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF42B5D6),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                child: const Text('Update password'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _adminInfoCard(UserProfile? profile) {
+    return _sectionCard(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text(
+              'ADMIN INFO',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF4F5E72),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: <Widget>[
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: const Color(0xFF6A4EEB),
+                  backgroundImage: _profileImageProvider(_photoUrl),
+                  child:
+                      _photoUrl != null && _photoUrl!.isNotEmpty
+                          ? null
+                          : Text(
+                            _initials(profile?.name),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        profile?.name ?? 'Admin',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF2D3748),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        profile?.role ?? 'admin',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF718096),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0F4FB),
+                border: Border.all(color: const Color(0xFF6A4EEB), width: 1),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'Email',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF4F5E72),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    profile?.email ?? 'admin@academy.com',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF2D3748),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF5E6),
+                border: Border.all(color: const Color(0xFFD4A574), width: 1),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'Status',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF4F5E72),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: <Widget>[
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0xFF48BB78),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Text(
+                        'Active Administrator',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Color(0xFF2D3748),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: widget.controller,
+      builder: (BuildContext context, Widget? child) {
+        final UserProfile? profile = widget.controller.user ?? widget.profile;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Container(
+                height: 52,
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                color: Colors.white,
+                child: const Row(
+                  children: <Widget>[
+                    Icon(
+                      Icons.manage_accounts_outlined,
+                      size: 18,
+                      color: Color(0xFF2D3748),
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Manage profile',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF2D3748),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final bool isNarrow = constraints.maxWidth < 900;
+                  if (isNarrow) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _basicInfoCard(profile),
+                        const SizedBox(height: 12),
+                        _passwordCard(),
+                        const SizedBox(height: 12),
+                        _adminInfoCard(profile),
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(flex: 7, child: _basicInfoCard(profile)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          children: <Widget>[
+                            _passwordCard(),
+                            const SizedBox(height: 12),
+                            _adminInfoCard(profile),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -2938,38 +3160,89 @@ class _StatCardData {
   final String label;
 }
 
-class _QuickActionsPanel extends StatelessWidget {
-  const _QuickActionsPanel({super.key});
+class _QuickActionsPanel extends StatefulWidget {
+  const _QuickActionsPanel({
+    super.key,
+    required this.onAddCourse,
+    required this.onAddLesson,
+    required this.onAddStudent,
+    required this.onEnrolStudent,
+  });
 
-  Widget _buildActionButton(String label, IconData icon, Color iconColor) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          // TODO: Add action handlers
-        },
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
+  final VoidCallback onAddCourse;
+  final VoidCallback onAddLesson;
+  final VoidCallback onAddStudent;
+  final VoidCallback onEnrolStudent;
+
+  @override
+  State<_QuickActionsPanel> createState() => _QuickActionsPanelState();
+}
+
+class _QuickActionsPanelState extends State<_QuickActionsPanel> {
+  int? _selectedIndex;
+
+  Widget _buildActionButton({
+    required int index,
+    required String label,
+    required IconData icon,
+    required Color iconColor,
+    required VoidCallback onTap,
+  }) {
+    final bool isSelected = _selectedIndex == index;
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedIndex = index;
+        });
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? iconColor.withValues(alpha: 0.08) : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color:
+                isSelected
+                    ? iconColor.withValues(alpha: 0.45)
+                    : const Color(0xFFE7EBF2),
+          ),
+        ),
+        child: SizedBox(
+          height: isSelected ? 110 : 70,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: isSelected ? 0.18 : 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Center(child: Icon(icon, color: iconColor, size: 17)),
               ),
-              child: Center(child: Icon(icon, color: iconColor, size: 24)),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: Color(0xFF5B6577),
-              ),
-            ),
-          ],
+              if (isSelected) ...<Widget>[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: 100,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: iconColor,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -2992,32 +3265,55 @@ class _QuickActionsPanel extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: Row(
-              children: <Widget>[
-                _buildActionButton(
-                  'Add course',
-                  Icons.shopping_cart_outlined,
-                  const Color(0xFF6E7CFB),
-                ),
-                const SizedBox(width: 12),
-                _buildActionButton(
-                  'Add lesson',
-                  Icons.play_circle_outline,
-                  const Color(0xFF10CFA0),
-                ),
-                const SizedBox(width: 12),
-                _buildActionButton(
-                  'Add student',
-                  Icons.person_add_outlined,
-                  const Color(0xFFF6A623),
-                ),
-                const SizedBox(width: 12),
-                _buildActionButton(
-                  'Enrol student',
-                  Icons.assignment_outlined,
-                  const Color(0xFFFF5D73),
-                ),
-              ],
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: <Widget>[
+                  SizedBox(
+                    width: 120,
+                    child: _buildActionButton(
+                      index: 0,
+                      label: 'Add course',
+                      icon: Icons.shopping_cart_outlined,
+                      iconColor: const Color(0xFF6E7CFB),
+                      onTap: widget.onAddCourse,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 120,
+                    child: _buildActionButton(
+                      index: 1,
+                      label: 'Add lesson',
+                      icon: Icons.play_circle_outline,
+                      iconColor: const Color(0xFF10CFA0),
+                      onTap: widget.onAddLesson,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 120,
+                    child: _buildActionButton(
+                      index: 2,
+                      label: 'Add student',
+                      icon: Icons.person_add_outlined,
+                      iconColor: const Color(0xFFF6A623),
+                      onTap: widget.onAddStudent,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 120,
+                    child: _buildActionButton(
+                      index: 3,
+                      label: 'Enrol student',
+                      icon: Icons.assignment_outlined,
+                      iconColor: const Color(0xFFFF5D73),
+                      onTap: widget.onEnrolStudent,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
