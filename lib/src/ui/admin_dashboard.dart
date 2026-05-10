@@ -425,6 +425,75 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 }
               });
               debugPrint('[MOBILE] Selected: $item');
+
+              // On mobile, open certain admin pages as full-screen routes
+              if (item == 'Manage profile') {
+                // close drawer first
+                Navigator.of(context).maybePop();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder:
+                        (BuildContext navCtx) => Scaffold(
+                          appBar: AppBar(
+                            title: const Text('Manage profile'),
+                            backgroundColor: const Color(0xFF213044),
+                          ),
+                          body: _ManageProfileScreen(
+                            controller: controller,
+                            user: user,
+                            onDashboardTap: () {
+                              setState(() {
+                                _selectedMenuItem = 'Dashboard';
+                                _showManageCourses = false;
+                                _showManageProfile = false;
+                              });
+                              Navigator.of(context).pop();
+                            },
+                            onManageCoursesTap: () {
+                              setState(() {
+                                _selectedMenuItem = 'Courses';
+                                _showManageCourses = true;
+                                _showManageProfile = false;
+                              });
+                              Navigator.of(context).pop();
+                            },
+                          ),
+                        ),
+                  ),
+                );
+              } else if (item == 'Courses') {
+                Navigator.of(context).maybePop();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder:
+                        (BuildContext navCtx) => Scaffold(
+                          appBar: AppBar(
+                            title: const Text('Courses'),
+                            backgroundColor: const Color(0xFF213044),
+                          ),
+                          body: CoursesListScreen(
+                            controller: controller,
+                            onDashboardTap: () {
+                              setState(() {
+                                _selectedMenuItem = 'Dashboard';
+                                _showManageCourses = false;
+                                _showManageProfile = false;
+                              });
+                              Navigator.of(context).pop();
+                            },
+                            onManageCoursesTap: () {
+                              setState(() {
+                                _selectedMenuItem = 'Courses';
+                                _showManageCourses = true;
+                                _showManageProfile = false;
+                              });
+                              Navigator.of(context).pop();
+                            },
+                          ),
+                        ),
+                  ),
+                );
+              }
             },
             onClose: () => Navigator.of(context).maybePop(),
           ),
