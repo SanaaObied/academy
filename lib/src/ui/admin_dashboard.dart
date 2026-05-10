@@ -375,9 +375,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
       // which avoids layout jumps that differ from web behavior on emulator.
       resizeToAvoidBottomInset: false,
       backgroundColor: const Color(0xFFF3F5F9),
-      endDrawer: Drawer(
+      drawer: Drawer(
         backgroundColor: Colors.white,
-        child: SafeArea(child: _AdminSidebar(user: user, isCompact: true)),
+        child: SafeArea(
+          child: _RightSidebarPanel(
+            user: user,
+            onClose: () => Navigator.of(context).maybePop(),
+          ),
+        ),
       ),
       appBar: AppBar(
         backgroundColor: const Color(0xFF213044),
@@ -419,7 +424,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           ],
         ),
         actions: <Widget>[
-          // Right-side compact menu icon to open endDrawer
+          // Menu icon to open the left drawer on mobile/emulator
           Container(
             margin: const EdgeInsets.only(right: 8, top: 10, bottom: 10),
             decoration: BoxDecoration(
@@ -432,7 +437,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 return IconButton(
                   icon: const Icon(Icons.menu, color: Colors.white, size: 20),
                   onPressed: () {
-                    Scaffold.of(ctx).openEndDrawer();
+                    Scaffold.of(ctx).openDrawer();
                   },
                   tooltip: 'Menu',
                 );
@@ -1267,8 +1272,13 @@ class _RightSidebarPanel extends StatelessWidget {
                 final String label = _sidebarItemsWithIcons.keys.elementAt(
                   index,
                 );
+                final IconData icon = _sidebarItemsWithIcons[label]!;
                 final bool isLast = index == _sidebarItemsWithIcons.length - 1;
-                return _SidebarMenuItem(label: label, isLast: isLast);
+                return _SidebarMenuItem(
+                  label: label,
+                  icon: icon,
+                  isLast: isLast,
+                );
               },
             ),
           ),
@@ -1278,45 +1288,86 @@ class _RightSidebarPanel extends StatelessWidget {
   }
 }
 
-class _SidebarMenuItem extends StatelessWidget {
-  const _SidebarMenuItem({required this.label, required this.isLast});
+class _SidebarMenuItem extends StatefulWidget {
+  const _SidebarMenuItem({
+    required this.label,
+    required this.icon,
+    required this.isLast,
+  });
 
   final String label;
+  final IconData icon;
   final bool isLast;
 
-  static const Widget _circleIndicator = SizedBox(
-    width: 20,
-    height: 20,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.fromBorderSide(
-          BorderSide(color: Color(0xFF4A5568), width: 1.5),
-        ),
-      ),
-    ),
-  );
+  @override
+  State<_SidebarMenuItem> createState() => _SidebarMenuItemState();
+}
+
+class _SidebarMenuItemState extends State<_SidebarMenuItem> {
+  bool _isSelected = false;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      dense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      leading: _circleIndicator,
-      title: Text(
-        label,
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: isLast ? FontWeight.w600 : FontWeight.w500,
-          color: isLast ? const Color(0xFF2D3748) : const Color(0xFF4A5568),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          setState(() => _isSelected = !_isSelected);
+          developer.log('Selected: ${widget.label}');
+        },
+        highlightColor: const Color(0xFFF0F4FB),
+        splashColor: const Color(0xFFE8ECF2),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          decoration: BoxDecoration(
+            color: _isSelected ? const Color(0xFFF5F8FF) : Colors.transparent,
+            border:
+                _isSelected
+                    ? Border(
+                      left: BorderSide(
+                        color: const Color(0xFF6A4EEB),
+                        width: 3,
+                      ),
+                    )
+                    : null,
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                widget.icon,
+                size: 20,
+                color:
+                    _isSelected
+                        ? const Color(0xFF6A4EEB)
+                        : const Color(0xFF718096),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  widget.label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: _isSelected ? FontWeight.w600 : FontWeight.w500,
+                    color:
+                        _isSelected
+                            ? const Color(0xFF2D3748)
+                            : const Color(0xFF4A5568),
+                  ),
+                ),
+              ),
+              if (!widget.isLast)
+                Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color:
+                      _isSelected
+                          ? const Color(0xFF6A4EEB)
+                          : const Color(0xFFCBD5E0),
+                ),
+            ],
+          ),
         ),
       ),
-      trailing: const Icon(
-        Icons.chevron_right,
-        size: 18,
-        color: Color(0xFFCBD5E0),
-      ),
-      onTap: () {},
     );
   }
 }
