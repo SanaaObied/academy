@@ -1258,27 +1258,36 @@ class _RightSidebarPanel extends StatelessWidget {
                   (BuildContext context, int index) => const Divider(
                     height: 1,
                     thickness: 0.5,
-                    indent: 16,
-                    endIndent: 16,
+                    indent: 40,
+                    endIndent: 20,
                     color: Color(0xFFE8ECF2),
                   ),
               itemBuilder: (BuildContext context, int index) {
                 final String label = _sidebarItemsWithIcons.keys.elementAt(
                   index,
                 );
-                final IconData icon = _sidebarItemsWithIcons[label]!;
                 final bool isLast = index == _sidebarItemsWithIcons.length - 1;
                 return ListTile(
                   dense: true,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 20,
-                    vertical: 4,
+                    vertical: 8,
                   ),
-                  leading: Icon(icon, size: 20, color: const Color(0xFF718096)),
+                  leading: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFF4A5568),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
                   title: Text(
                     label,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: isLast ? FontWeight.w600 : FontWeight.w500,
                       color:
                           isLast
@@ -1286,14 +1295,11 @@ class _RightSidebarPanel extends StatelessWidget {
                               : const Color(0xFF4A5568),
                     ),
                   ),
-                  trailing:
-                      label != 'Message'
-                          ? const Icon(
-                            Icons.chevron_right,
-                            size: 18,
-                            color: Color(0xFFCBD5E0),
-                          )
-                          : null,
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: Color(0xFFCBD5E0),
+                  ),
                   onTap: () {},
                 );
               },
