@@ -1252,6 +1252,7 @@ class _RightSidebarPanel extends StatelessWidget {
           ),
           Expanded(
             child: ListView.separated(
+              shrinkWrap: true,
               padding: const EdgeInsets.symmetric(vertical: 12),
               itemCount: _sidebarItemsWithIcons.length,
               separatorBuilder:
@@ -1267,46 +1268,55 @@ class _RightSidebarPanel extends StatelessWidget {
                   index,
                 );
                 final bool isLast = index == _sidebarItemsWithIcons.length - 1;
-                return ListTile(
-                  dense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 8,
-                  ),
-                  leading: Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: const Color(0xFF4A5568),
-                        width: 1.5,
-                      ),
-                    ),
-                  ),
-                  title: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: isLast ? FontWeight.w600 : FontWeight.w500,
-                      color:
-                          isLast
-                              ? const Color(0xFF2D3748)
-                              : const Color(0xFF4A5568),
-                    ),
-                  ),
-                  trailing: const Icon(
-                    Icons.chevron_right,
-                    size: 18,
-                    color: Color(0xFFCBD5E0),
-                  ),
-                  onTap: () {},
-                );
+                return _SidebarMenuItem(label: label, isLast: isLast);
               },
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SidebarMenuItem extends StatelessWidget {
+  const _SidebarMenuItem({required this.label, required this.isLast});
+
+  final String label;
+  final bool isLast;
+
+  static const Widget _circleIndicator = SizedBox(
+    width: 20,
+    height: 20,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.fromBorderSide(
+          BorderSide(color: Color(0xFF4A5568), width: 1.5),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      leading: _circleIndicator,
+      title: Text(
+        label,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: isLast ? FontWeight.w600 : FontWeight.w500,
+          color: isLast ? const Color(0xFF2D3748) : const Color(0xFF4A5568),
+        ),
+      ),
+      trailing: const Icon(
+        Icons.chevron_right,
+        size: 18,
+        color: Color(0xFFCBD5E0),
+      ),
+      onTap: () {},
     );
   }
 }
