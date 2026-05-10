@@ -3179,7 +3179,13 @@ class _QuickActionsPanel extends StatefulWidget {
 }
 
 class _QuickActionsPanelState extends State<_QuickActionsPanel> {
-  int? _selectedIndex;
+  late int _selectedIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = 0; // Highlight first button (Add course) by default
+  }
 
   Widget _buildActionButton({
     required int index,
