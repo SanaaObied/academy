@@ -26,7 +26,7 @@ class MockAcademyApi implements AcademyApi {
       learningHours: 120,
       completedCourses: 6,
       role: email.toLowerCase() == 'admin@academy.com' ? 'admin' : 'user',
-      photoUrl: 'https://robohash.org/johndoe.png?size=150x150',
+      photoUrl: 'https://i.pravatar.cc/400?img=47',
     );
   }
 
@@ -123,8 +123,7 @@ class MockAcademyApi implements AcademyApi {
         liveClassUrl: 'https://zoom.us/j/1234567890',
         rating: 4.2,
         progress: 0.0,
-        imageUrl:
-            'https://images.unsplash.com/photo-1633419461186-7d40a38105ec?w=700&h=500&fit=crop',
+        imageUrl: 'https://picsum.photos/seed/blender-course/700/500',
         price: 'Free',
       ),
       Course(
@@ -141,8 +140,7 @@ class MockAcademyApi implements AcademyApi {
         ],
         rating: 5.0,
         progress: 0.0,
-        imageUrl:
-            'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=700&h=500&fit=crop',
+        imageUrl: 'https://picsum.photos/seed/illustrator-course/700/500',
         price: '12',
       ),
       Course(
@@ -159,8 +157,7 @@ class MockAcademyApi implements AcademyApi {
         ],
         rating: 1.0,
         progress: 0.0,
-        imageUrl:
-            'https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=700&h=500&fit=crop',
+        imageUrl: 'https://picsum.photos/seed/guitar-course/700/500',
         price: '12',
       ),
       Course(
@@ -181,8 +178,7 @@ class MockAcademyApi implements AcademyApi {
         ],
         rating: 4.0,
         progress: 0.0,
-        imageUrl:
-            'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=700&h=500&fit=crop',
+        imageUrl: 'https://picsum.photos/seed/wordpress-course/700/500',
         price: '10',
       ),
       ..._createdCourses,
@@ -217,29 +213,25 @@ class MockAcademyApi implements AcademyApi {
         id: 'b-1',
         title: 'Complete Solution',
         price: '500',
-        imageUrl:
-            'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=700&h=500&fit=crop',
+        imageUrl: 'https://picsum.photos/seed/bundle-solution/700/500',
       ),
       Bundle(
         id: 'b-2',
         title: 'Complete study for Vue JS',
         price: '320',
-        imageUrl:
-            'https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=700&h=500&fit=crop',
+        imageUrl: 'https://picsum.photos/seed/vue-bundle/700/500',
       ),
       Bundle(
         id: 'b-3',
         title: 'Complete Wordpress development',
         price: '400',
-        imageUrl:
-            'https://images.unsplash.com/photo-1552664730-d307ca884978?w=700&h=500&fit=crop',
+        imageUrl: 'https://picsum.photos/seed/wordpress-bundle/700/500',
       ),
       Bundle(
         id: 'b-4',
         title: 'Web design and web development',
         price: '300',
-        imageUrl:
-            'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=700&h=500&fit=crop',
+        imageUrl: 'https://picsum.photos/seed/web-dev-bundle/700/500',
       ),
     ];
   }

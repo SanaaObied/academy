@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../platform/drive_picker.dart';
 import '../state/academy_controller.dart';
+import 'widgets/remote_image.dart';
 
 class StudentEditProfileScreen extends StatefulWidget {
   const StudentEditProfileScreen({super.key, required this.controller});
@@ -61,19 +62,6 @@ class _StudentEditProfileScreenState extends State<StudentEditProfileScreen> {
     _twitterController.dispose();
     _linkedinController.dispose();
     super.dispose();
-  }
-
-  ImageProvider? _profileImageProvider(String? value) {
-    if (value == null || value.isEmpty) {
-      return null;
-    }
-
-    if (value.startsWith('data:')) {
-      final UriData data = UriData.parse(value);
-      return MemoryImage(data.contentAsBytes());
-    }
-
-    return NetworkImage(value);
   }
 
   Future<void> _pickPhoto() async {
@@ -192,6 +180,18 @@ class _StudentEditProfileScreenState extends State<StudentEditProfileScreen> {
     );
   }
 
+  Widget _buildAvatarPreview() {
+    final String? source = _photoUrl;
+
+    return ClipOval(
+      child: SizedBox(
+        width: 116,
+        height: 116,
+        child: RemoteImage(source, width: 116, height: 116, fit: BoxFit.cover),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final String displayName =
@@ -250,46 +250,34 @@ class _StudentEditProfileScreenState extends State<StudentEditProfileScreen> {
             child: Stack(
               clipBehavior: Clip.none,
               children: <Widget>[
-                CircleAvatar(
-                  radius: 54,
-                  backgroundColor: const Color(0xFFE2E5EA),
-                  backgroundImage: _profileImageProvider(_photoUrl),
-                  child:
-                      _photoUrl == null || _photoUrl!.isEmpty
-                          ? const Icon(
-                            Icons.person,
-                            size: 50,
-                            color: Color(0xFFB5B9C3),
-                          )
-                          : null,
-                ),
+                _buildAvatarPreview(),
                 Positioned(
-                  right: -2,
-                  bottom: -2,
+                  right: -4,
+                  bottom: 0,
                   child: GestureDetector(
                     onTap: _pickPhoto,
                     child: Container(
-                      width: 50,
-                      height: 50,
+                      width: 56,
+                      height: 56,
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                         boxShadow: <BoxShadow>[
                           BoxShadow(
                             color: Colors.black.withAlpha(18),
-                            blurRadius: 9,
-                            offset: const Offset(0, 3),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),
                       child: const Center(
                         child: CircleAvatar(
-                          radius: 19,
+                          radius: 22,
                           backgroundColor: Color(0xFF6D4BF5),
                           child: Icon(
                             Icons.photo_camera_outlined,
                             color: Colors.white,
-                            size: 21,
+                            size: 24,
                           ),
                         ),
                       ),

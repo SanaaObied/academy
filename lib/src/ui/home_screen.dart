@@ -1,3 +1,5 @@
+import 'widgets/remote_image.dart';
+
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
@@ -865,9 +867,11 @@ class _HomeTab extends StatelessWidget {
                 cardWidth: bundleCardWidth,
                 imageHeight: bundleImageHeight,
                 onTap: () async {
-                  final String imageUrl = topBundles[index].imageUrl;
+                  final String imageUrl = topBundles[index].imageUrl.trim();
                   debugPrint('Selected bundle image UI/UX: $imageUrl');
-                  await precacheImage(NetworkImage(imageUrl), context);
+                  if (imageUrl.isNotEmpty) {
+                    await precacheImage(NetworkImage(imageUrl), context);
+                  }
                   if (!context.mounted) {
                     return;
                   }
@@ -1055,18 +1059,10 @@ class _CourseCard extends StatelessWidget {
               child: SizedBox(
                 height: imageHeight,
                 width: double.infinity,
-                child: Image.network(
-                  course.imageUrl ??
-                      'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=700&h=500&fit=crop',
+                child: RemoteImage(
+                  course.imageUrl,
+                  height: imageHeight,
                   fit: BoxFit.cover,
-                  errorBuilder:
-                      (_, __, ___) => Container(
-                        color: const Color(0xFFE5E7EB),
-                        child: const Icon(
-                          Icons.image,
-                          color: Color(0xFF7B7B7B),
-                        ),
-                      ),
                 ),
               ),
             ),
@@ -1177,17 +1173,10 @@ class _BundleCard extends StatelessWidget {
                 child: SizedBox(
                   height: imageHeight,
                   width: double.infinity,
-                  child: Image.network(
+                  child: RemoteImage(
                     bundle.imageUrl,
+                    height: imageHeight,
                     fit: BoxFit.cover,
-                    errorBuilder:
-                        (_, __, ___) => Container(
-                          color: const Color(0xFFE5E7EB),
-                          child: const Icon(
-                            Icons.image,
-                            color: Color(0xFF7B7B7B),
-                          ),
-                        ),
                   ),
                 ),
               ),
@@ -1284,17 +1273,10 @@ class _CategoryRowCard extends StatelessWidget {
               child: SizedBox(
                 width: 80,
                 height: 52,
-                child: Image.network(
+                child: RemoteImage(
                   category.imageUrl,
+                  height: 52,
                   fit: BoxFit.cover,
-                  errorBuilder:
-                      (_, __, ___) => Container(
-                        color: const Color(0xFFE5E7EB),
-                        child: const Icon(
-                          Icons.image,
-                          color: Color(0xFF7B7B7B),
-                        ),
-                      ),
                 ),
               ),
             ),
@@ -1863,9 +1845,7 @@ class _SearchResultCourseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String imageUrl =
-        course.imageUrl ??
-        'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=700&h=500&fit=crop';
+    final String imageUrl = course.imageUrl?.trim() ?? '';
 
     return Material(
       color: Colors.white,
@@ -1893,17 +1873,11 @@ class _SearchResultCourseCard extends StatelessWidget {
                 child: SizedBox(
                   width: 112,
                   height: 84,
-                  child: Image.network(
+                  child: RemoteImage(
                     imageUrl,
+                    width: 112,
+                    height: 84,
                     fit: BoxFit.cover,
-                    errorBuilder:
-                        (_, __, ___) => Container(
-                          color: const Color(0xFFE5E7EB),
-                          child: const Icon(
-                            Icons.image,
-                            color: Color(0xFF7B7B7B),
-                          ),
-                        ),
                   ),
                 ),
               ),
@@ -2072,14 +2046,10 @@ class _MyCoursesTabState extends State<_MyCoursesTab> {
                       child: SizedBox(
                         height: 130,
                         width: double.infinity,
-                        child: Image.network(
-                          course.imageUrl ?? '',
+                        child: RemoteImage(
+                          course.imageUrl,
+                          height: 130,
                           fit: BoxFit.cover,
-                          errorBuilder:
-                              (_, __, ___) => Container(
-                                color: const Color(0xFFE5E7EB),
-                                child: const Icon(Icons.image),
-                              ),
                         ),
                       ),
                     ),
@@ -2172,14 +2142,10 @@ class _MyCoursesTabState extends State<_MyCoursesTab> {
                       child: SizedBox(
                         height: 130,
                         width: double.infinity,
-                        child: Image.network(
+                        child: RemoteImage(
                           bundle.imageUrl,
+                          height: 130,
                           fit: BoxFit.cover,
-                          errorBuilder:
-                              (_, __, ___) => Container(
-                                color: const Color(0xFFE5E7EB),
-                                child: const Icon(Icons.image),
-                              ),
                         ),
                       ),
                     ),
@@ -2330,14 +2296,11 @@ class _AllBundlesScreen extends StatelessWidget {
                         child: SizedBox(
                           width: 110,
                           height: 78,
-                          child: Image.network(
+                          child: RemoteImage(
                             bundle.imageUrl,
+                            width: 110,
+                            height: 78,
                             fit: BoxFit.cover,
-                            errorBuilder:
-                                (_, __, ___) => Container(
-                                  color: const Color(0xFFE5E7EB),
-                                  child: const Icon(Icons.image),
-                                ),
                           ),
                         ),
                       ),
@@ -2499,9 +2462,7 @@ class _WishlistTabState extends State<_WishlistTab> {
         }
 
         final Course course = wishlist[index - 1];
-        final String imageUrl =
-            course.imageUrl ??
-            'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=700&h=500&fit=crop';
+        final String imageUrl = course.imageUrl?.trim() ?? '';
 
         return Material(
           color: Colors.white,
@@ -2529,17 +2490,11 @@ class _WishlistTabState extends State<_WishlistTab> {
                     child: SizedBox(
                       width: 112,
                       height: 84,
-                      child: Image.network(
+                      child: RemoteImage(
                         imageUrl,
+                        width: 112,
+                        height: 84,
                         fit: BoxFit.cover,
-                        errorBuilder:
-                            (_, __, ___) => Container(
-                              color: const Color(0xFFE5E7EB),
-                              child: const Icon(
-                                Icons.image,
-                                color: Color(0xFF7B7B7B),
-                              ),
-                            ),
                       ),
                     ),
                   ),
@@ -2629,6 +2584,21 @@ class _AccountTab extends StatelessWidget {
 
   final AcademyController controller;
 
+  Widget _buildAvatar(String? imageUrl) {
+    return ClipOval(
+      child: SizedBox(
+        width: 116,
+        height: 116,
+        child: RemoteImage(
+          imageUrl,
+          width: 116,
+          height: 116,
+          fit: BoxFit.cover,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final UserProfile? user = controller.user;
@@ -2644,12 +2614,7 @@ class _AccountTab extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 26),
           child: Column(
             children: <Widget>[
-              const CircleAvatar(
-                radius: 58,
-                backgroundImage: NetworkImage(
-                  'https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=300&h=300&fit=crop',
-                ),
-              ),
+              _buildAvatar(user.photoUrl),
               const SizedBox(height: 12),
               Text(
                 user.name,

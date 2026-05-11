@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/models.dart';
 import '../state/academy_controller.dart';
+import 'widgets/remote_image.dart';
 
 class CourseDetailScreen extends StatefulWidget {
   const CourseDetailScreen({
@@ -222,18 +223,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                 child: SizedBox(
                   height: 260,
                   width: double.infinity,
-                  child: Image.network(
-                    _course.imageUrl ??
-                        'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=1200&h=700&fit=crop',
+                  child: RemoteImage(
+                    _course.imageUrl,
+                    height: 260,
+                    width: double.infinity,
                     fit: BoxFit.cover,
-                    errorBuilder:
-                        (_, __, ___) => Container(
-                          color: const Color(0xFFE5E7EB),
-                          child: const Icon(
-                            Icons.image,
-                            color: Color(0xFF7B7B7B),
-                          ),
-                        ),
                   ),
                 ),
               ),

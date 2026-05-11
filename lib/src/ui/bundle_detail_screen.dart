@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/models.dart';
+import 'widgets/remote_image.dart';
 import '../state/academy_controller.dart';
 
 String _formatPrice(String price) {
@@ -77,7 +78,6 @@ class _BundleDetailScreenState extends State<BundleDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
       appBar: AppBar(
         backgroundColor: const Color(0xFFF5F6FA),
         elevation: 0,
@@ -114,17 +114,11 @@ class _BundleDetailScreenState extends State<BundleDetailScreen> {
             borderRadius: BorderRadius.circular(12),
             child: Hero(
               tag: 'bundle-${_bundle.id}',
-              child: Image.network(
+              child: RemoteImage(
                 _bundle.imageUrl,
                 height: 220,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                errorBuilder:
-                    (_, __, ___) => Container(
-                      height: 220,
-                      color: const Color(0xFFE5E7EB),
-                      child: const Icon(Icons.image, color: Color(0xFF7B7B7B)),
-                    ),
               ),
             ),
           ),
@@ -226,9 +220,7 @@ class _IncludedBundleCourseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String imageUrl =
-        course.imageUrl ??
-        'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=700&h=500&fit=crop';
+    final String imageUrl = course.imageUrl?.trim() ?? '';
 
     return Container(
       width: 210,
@@ -251,14 +243,11 @@ class _IncludedBundleCourseCard extends StatelessWidget {
             child: SizedBox(
               height: 140,
               width: double.infinity,
-              child: Image.network(
+              child: RemoteImage(
                 imageUrl,
+                height: 140,
+                width: double.infinity,
                 fit: BoxFit.cover,
-                errorBuilder:
-                    (_, __, ___) => Container(
-                      color: const Color(0xFFE5E7EB),
-                      child: const Icon(Icons.image, color: Color(0xFF7B7B7B)),
-                    ),
               ),
             ),
           ),
@@ -280,10 +269,13 @@ class _IncludedBundleCourseCard extends StatelessWidget {
                 const SizedBox(height: 7),
                 Row(
                   children: <Widget>[
-                    const CircleAvatar(
+                    CircleAvatar(
                       radius: 11,
-                      backgroundImage: NetworkImage(
-                        'https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=200&h=200&fit=crop',
+                      backgroundColor: const Color(0xFFE2E5EA),
+                      child: const Icon(
+                        Icons.person,
+                        size: 13,
+                        color: Color(0xFFB5B9C3),
                       ),
                     ),
                     const SizedBox(width: 6),

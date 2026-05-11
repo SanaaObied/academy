@@ -8,6 +8,7 @@ import '../state/academy_controller.dart';
 import 'admin_sidebar_panel.dart';
 import '../platform/drive_picker.dart';
 import 'courses_list_screen.dart';
+import 'widgets/remote_image.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key, required this.controller});
@@ -733,35 +734,11 @@ class _AdminTopBar extends StatelessWidget {
         radius: 16,
         backgroundColor: Colors.white,
         child: ClipOval(
-          child: Image.network(
+          child: RemoteImage(
             user!.photoUrl!,
             width: 32,
             height: 32,
             fit: BoxFit.cover,
-            errorBuilder: (
-              BuildContext context,
-              Object error,
-              StackTrace? stackTrace,
-            ) {
-              return Container(
-                width: 32,
-                height: 32,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFF4B7FFF),
-                ),
-                child: Center(
-                  child: Text(
-                    _userInitials,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              );
-            },
           ),
         ),
       );
