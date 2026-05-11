@@ -111,6 +111,10 @@ class UserProfile {
     required this.completedCourses,
     this.role = 'user',
     this.photoUrl,
+    this.biography,
+    this.facebookLink,
+    this.twitterLink,
+    this.linkedinLink,
   });
 
   final String id;
@@ -120,6 +124,10 @@ class UserProfile {
   final int completedCourses;
   final String role;
   final String? photoUrl;
+  final String? biography;
+  final String? facebookLink;
+  final String? twitterLink;
+  final String? linkedinLink;
 }
 
 class Message {

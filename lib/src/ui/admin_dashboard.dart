@@ -89,7 +89,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         ),
         const SizedBox(height: 16),
         _Panel(
-          height: 128,
+          height: isWide ? 128 : 248,
           child: _QuickActionsPanel(
             onAddCourse: () async {
               // Open the Add Course dialog directly from dashboard
@@ -98,16 +98,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
             onAddLesson: () {
               _setSelected('Courses');
             },
-            onAddStudent: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Add student is coming soon.')),
-              );
-            },
-            onEnrolStudent: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Enrol student is coming soon.')),
-              );
-            },
+            onAddStudent: () => _showAddStudentDialog(context),
+            onEnrolStudent: () => _showEnrolStudentDialog(context, controller),
           ),
         ),
         const SizedBox(height: 16),
@@ -191,6 +183,51 @@ class _AdminDashboardState extends State<AdminDashboard> {
       _selectedMenuItem = item;
     });
     debugPrint('[ADMIN] Selected: $item');
+  }
+
+  Future<void> _showAddStudentDialog(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder:
+          (BuildContext dialogContext) => _AddStudentDialog(
+            onSubmit: (
+              String firstName,
+              String lastName,
+              String email,
+              String password,
+            ) {
+              Navigator.of(dialogContext).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Student $firstName added successfully.'),
+                ),
+              );
+            },
+          ),
+    );
+  }
+
+  Future<void> _showEnrolStudentDialog(
+    BuildContext context,
+    AcademyController controller,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder:
+          (BuildContext dialogContext) => _EnrolStudentDialog(
+            courseTitles: controller.courses
+                .map((Course course) => course.title)
+                .toList(growable: false),
+            onSubmit: (String userName, String courseTitle) {
+              Navigator.of(dialogContext).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('$userName enrolled in $courseTitle.')),
+              );
+            },
+          ),
+    );
   }
 
   Future<void> _openManageProfilePage({
@@ -3160,6 +3197,497 @@ class _StatCardData {
   final String label;
 }
 
+class _AddStudentDialog extends StatefulWidget {
+  const _AddStudentDialog({required this.onSubmit});
+
+  final void Function(
+    String firstName,
+    String lastName,
+    String email,
+    String password,
+  )
+  onSubmit;
+
+  @override
+  State<_AddStudentDialog> createState() => _AddStudentDialogState();
+}
+
+class _AddStudentDialogState extends State<_AddStudentDialog> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _firstNameController = TextEditingController();
+  final TextEditingController _lastNameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController(
+    text: 'admin@example.com',
+  );
+  final TextEditingController _passwordController = TextEditingController(
+    text: '1234',
+  );
+
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+    widget.onSubmit(
+      _firstNameController.text.trim(),
+      _lastNameController.text.trim(),
+      _emailController.text.trim(),
+      _passwordController.text,
+    );
+  }
+
+  InputDecoration _fieldDecoration({
+    required String label,
+    bool required = false,
+    Color? fillColor,
+  }) {
+    return InputDecoration(
+      label: RichText(
+        text: TextSpan(
+          text: label,
+          style: const TextStyle(color: Color(0xFF5F6B79), fontSize: 15),
+          children:
+              required
+                  ? const <InlineSpan>[
+                    TextSpan(
+                      text: '*',
+                      style: TextStyle(color: Color(0xFFE74C3C)),
+                    ),
+                  ]
+                  : const <InlineSpan>[],
+        ),
+      ),
+      filled: fillColor != null,
+      fillColor: fillColor,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: const BorderSide(color: Color(0xFFD5DBE5)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: const BorderSide(color: Color(0xFFD5DBE5)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: const BorderSide(color: Color(0xFF7D8DFF)),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Size screenSize = MediaQuery.of(context).size;
+    final double dialogWidth = math.min(screenSize.width - 24, 620);
+    final double dialogHeight = math.min(screenSize.height - 24, 760);
+
+    return Dialog(
+      insetPadding: const EdgeInsets.all(12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
+      child: SizedBox(
+        width: dialogWidth,
+        height: dialogHeight,
+        child: Column(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 8, 12),
+              child: Row(
+                children: <Widget>[
+                  const Text(
+                    'Add student',
+                    style: TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF5F6B79),
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Color(0xFF757575)),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: Color(0xFFD2D8E2)),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      TextFormField(
+                        controller: _firstNameController,
+                        decoration: _fieldDecoration(
+                          label: 'First name',
+                          required: true,
+                        ),
+                        validator: (String? value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'First name is required';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      TextFormField(
+                        controller: _lastNameController,
+                        decoration: _fieldDecoration(label: 'Last name'),
+                      ),
+                      const SizedBox(height: 20),
+                      TextFormField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: _fieldDecoration(
+                          label: 'Email',
+                          required: true,
+                          fillColor: const Color(0xFFE5EEF9),
+                        ),
+                        validator: (String? value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Email is required';
+                          }
+                          if (!value.contains('@')) {
+                            return 'Enter a valid email';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      TextFormField(
+                        controller: _passwordController,
+                        obscureText: true,
+                        decoration: _fieldDecoration(
+                          label: 'Password',
+                          required: true,
+                          fillColor: const Color(0xFFE5EEF9),
+                        ),
+                        validator: (String? value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Password is required';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: SizedBox(
+                          height: 44,
+                          child: ElevatedButton(
+                            onPressed: _submit,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF6574F7),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              elevation: 3,
+                            ),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 14),
+                              child: Text(
+                                'Submit',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const Divider(height: 1, color: Color(0xFFD2D8E2)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
+              child: Row(
+                children: <Widget>[
+                  const Spacer(),
+                  SizedBox(
+                    height: 44,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF6B7685),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          'Close',
+                          style: TextStyle(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EnrolStudentDialog extends StatefulWidget {
+  const _EnrolStudentDialog({
+    required this.courseTitles,
+    required this.onSubmit,
+  });
+
+  final List<String> courseTitles;
+  final void Function(String userName, String courseTitle) onSubmit;
+
+  @override
+  State<_EnrolStudentDialog> createState() => _EnrolStudentDialogState();
+}
+
+class _EnrolStudentDialogState extends State<_EnrolStudentDialog> {
+  static const List<String> _demoUsers = <String>[
+    'Admin User',
+    'John Doe',
+    'Jane Smith',
+    'Ali Hassan',
+  ];
+
+  String? _selectedUser;
+  String? _selectedCourse;
+
+  InputDecoration _dropdownDecoration({
+    required String label,
+    bool required = false,
+  }) {
+    return InputDecoration(
+      label: RichText(
+        text: TextSpan(
+          text: label,
+          style: const TextStyle(color: Color(0xFF5F6B79), fontSize: 15),
+          children:
+              required
+                  ? const <InlineSpan>[
+                    TextSpan(
+                      text: '*',
+                      style: TextStyle(color: Color(0xFFE74C3C)),
+                    ),
+                  ]
+                  : const <InlineSpan>[],
+        ),
+      ),
+      hintText: 'Search',
+      hintStyle: const TextStyle(color: Color(0xFF9AA5B1), fontSize: 31),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: const BorderSide(color: Color(0xFFD5DBE5)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: const BorderSide(color: Color(0xFFD5DBE5)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(4),
+        borderSide: const BorderSide(color: Color(0xFF7D8DFF)),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    );
+  }
+
+  void _submit() {
+    if (_selectedUser == null || _selectedCourse == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select user and course first.')),
+      );
+      return;
+    }
+    widget.onSubmit(_selectedUser!, _selectedCourse!);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Size screenSize = MediaQuery.of(context).size;
+    final double dialogWidth = math.min(screenSize.width - 24, 640);
+    final double dialogHeight = math.min(screenSize.height - 24, 760);
+    final List<String> courses =
+        widget.courseTitles.isEmpty
+            ? const <String>['Introduction to Flutter']
+            : widget.courseTitles;
+
+    return Dialog(
+      insetPadding: const EdgeInsets.all(12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
+      child: SizedBox(
+        width: dialogWidth,
+        height: dialogHeight,
+        child: Column(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 8, 12),
+              child: Row(
+                children: <Widget>[
+                  const Text(
+                    'Enrol a student',
+                    style: TextStyle(
+                      fontSize: 40,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF5F6B79),
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Color(0xFF757575)),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: Color(0xFFD2D8E2)),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    DropdownButtonFormField<String>(
+                      value: _selectedUser,
+                      isExpanded: true,
+                      decoration: _dropdownDecoration(
+                        label: 'User',
+                        required: true,
+                      ),
+                      items: _demoUsers
+                          .map(
+                            (String name) => DropdownMenuItem<String>(
+                              value: name,
+                              child: Text(
+                                name,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(growable: false),
+                      onChanged: (String? value) {
+                        setState(() {
+                          _selectedUser = value;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    DropdownButtonFormField<String>(
+                      value: _selectedCourse,
+                      isExpanded: true,
+                      decoration: _dropdownDecoration(
+                        label: 'Course to enrol',
+                        required: true,
+                      ),
+                      items: courses
+                          .map(
+                            (String course) => DropdownMenuItem<String>(
+                              value: course,
+                              child: Text(
+                                course,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(growable: false),
+                      onChanged: (String? value) {
+                        setState(() {
+                          _selectedCourse = value;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: SizedBox(
+                        height: 44,
+                        child: ElevatedButton(
+                          onPressed: _submit,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF6574F7),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            elevation: 3,
+                          ),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 14),
+                            child: Text(
+                              'Enrol student',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1, color: Color(0xFFD2D8E2)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
+              child: Row(
+                children: <Widget>[
+                  const Spacer(),
+                  SizedBox(
+                    height: 44,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF6B7685),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          'Close',
+                          style: TextStyle(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _QuickActionsPanel extends StatefulWidget {
   const _QuickActionsPanel({
     super.key,
@@ -3205,7 +3733,7 @@ class _QuickActionsPanelState extends State<_QuickActionsPanel> {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 5),
         decoration: BoxDecoration(
           color: isSelected ? iconColor.withValues(alpha: 0.08) : Colors.white,
           borderRadius: BorderRadius.circular(10),
@@ -3217,36 +3745,35 @@ class _QuickActionsPanelState extends State<_QuickActionsPanel> {
           ),
         ),
         child: SizedBox(
-          height: isSelected ? 110 : 70,
+          height: 84,
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               Container(
-                width: 38,
-                height: 38,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   color: iconColor.withValues(alpha: isSelected ? 0.18 : 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Center(child: Icon(icon, color: iconColor, size: 17)),
+                child: Center(child: Icon(icon, color: iconColor, size: 15)),
               ),
-              if (isSelected) ...<Widget>[
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: 100,
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: iconColor,
-                    ),
+              const SizedBox(height: 2),
+              SizedBox(
+                width: 92,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 8.8,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected ? iconColor : const Color(0xFF6B7280),
                   ),
                 ),
-              ],
+              ),
             ],
           ),
         ),
@@ -3257,7 +3784,7 @@ class _QuickActionsPanelState extends State<_QuickActionsPanel> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -3271,55 +3798,104 @@ class _QuickActionsPanelState extends State<_QuickActionsPanel> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: <Widget>[
-                  SizedBox(
-                    width: 120,
-                    child: _buildActionButton(
-                      index: 0,
-                      label: 'Add course',
-                      icon: Icons.shopping_cart_outlined,
-                      iconColor: const Color(0xFF6E7CFB),
-                      onTap: widget.onAddCourse,
-                    ),
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                if (constraints.maxWidth < 560) {
+                  final double tileWidth = (constraints.maxWidth - 12) / 2;
+                  final double tileHeight = (constraints.maxHeight - 12) / 2;
+                  final double aspectRatio =
+                      tileWidth / math.max(1, tileHeight);
+
+                  return GridView.count(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    physics: const NeverScrollableScrollPhysics(),
+                    childAspectRatio: aspectRatio,
+                    children: <Widget>[
+                      _buildActionButton(
+                        index: 0,
+                        label: 'Add course',
+                        icon: Icons.shopping_cart_outlined,
+                        iconColor: const Color(0xFF6E7CFB),
+                        onTap: widget.onAddCourse,
+                      ),
+                      _buildActionButton(
+                        index: 1,
+                        label: 'Add lesson',
+                        icon: Icons.play_circle_outline,
+                        iconColor: const Color(0xFF10CFA0),
+                        onTap: widget.onAddLesson,
+                      ),
+                      _buildActionButton(
+                        index: 2,
+                        label: 'Add student',
+                        icon: Icons.person_add_outlined,
+                        iconColor: const Color(0xFFF6A623),
+                        onTap: widget.onAddStudent,
+                      ),
+                      _buildActionButton(
+                        index: 3,
+                        label: 'Enrol student',
+                        icon: Icons.assignment_outlined,
+                        iconColor: const Color(0xFFFF5D73),
+                        onTap: widget.onEnrolStudent,
+                      ),
+                    ],
+                  );
+                }
+
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: <Widget>[
+                      SizedBox(
+                        width: 120,
+                        child: _buildActionButton(
+                          index: 0,
+                          label: 'Add course',
+                          icon: Icons.shopping_cart_outlined,
+                          iconColor: const Color(0xFF6E7CFB),
+                          onTap: widget.onAddCourse,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 120,
+                        child: _buildActionButton(
+                          index: 1,
+                          label: 'Add lesson',
+                          icon: Icons.play_circle_outline,
+                          iconColor: const Color(0xFF10CFA0),
+                          onTap: widget.onAddLesson,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 120,
+                        child: _buildActionButton(
+                          index: 2,
+                          label: 'Add student',
+                          icon: Icons.person_add_outlined,
+                          iconColor: const Color(0xFFF6A623),
+                          onTap: widget.onAddStudent,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: 120,
+                        child: _buildActionButton(
+                          index: 3,
+                          label: 'Enrol student',
+                          icon: Icons.assignment_outlined,
+                          iconColor: const Color(0xFFFF5D73),
+                          onTap: widget.onEnrolStudent,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 120,
-                    child: _buildActionButton(
-                      index: 1,
-                      label: 'Add lesson',
-                      icon: Icons.play_circle_outline,
-                      iconColor: const Color(0xFF10CFA0),
-                      onTap: widget.onAddLesson,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 120,
-                    child: _buildActionButton(
-                      index: 2,
-                      label: 'Add student',
-                      icon: Icons.person_add_outlined,
-                      iconColor: const Color(0xFFF6A623),
-                      onTap: widget.onAddStudent,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 120,
-                    child: _buildActionButton(
-                      index: 3,
-                      label: 'Enrol student',
-                      icon: Icons.assignment_outlined,
-                      iconColor: const Color(0xFFFF5D73),
-                      onTap: widget.onEnrolStudent,
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ],

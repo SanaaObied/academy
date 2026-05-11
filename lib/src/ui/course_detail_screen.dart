@@ -20,7 +20,6 @@ class CourseDetailScreen extends StatefulWidget {
 
 class _CourseDetailScreenState extends State<CourseDetailScreen> {
   int _activeTab = 0;
-  bool _isWishlisted = false;
 
   static const String _paymentUrl =
       'https://demo.creativeitem.com/academy/payment';
@@ -28,6 +27,8 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       'https://www.youtube.com/watch?v=ysz5S6PUM-U';
 
   Course get _course => widget.course;
+
+  bool get _isWishlisted => widget.controller.isWishlisted(_course.id);
 
   bool get _isFreeCourse => _course.price?.trim().toLowerCase() == 'free';
 
@@ -111,7 +112,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   }
 
   Future<void> _handleWishlistPressed() async {
-    final bool? shouldAdd = await showDialog<bool>(
+    final bool? shouldToggle = await showDialog<bool>(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
@@ -119,7 +120,10 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
             borderRadius: BorderRadius.circular(24),
           ),
           title: const Text('Notifying'),
-          content: const Text('Do you want to add it?'),
+          content:
+              _isWishlisted
+                  ? const Text('Do you want to remove it?')
+                  : const Text('Do you want to add it?'),
           actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           actions: <Widget>[
             TextButton(
@@ -141,13 +145,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       },
     );
 
-    if (!mounted || shouldAdd != true) {
+    if (!mounted || shouldToggle != true) {
       return;
     }
 
-    setState(() {
-      _isWishlisted = true;
-    });
+    widget.controller.toggleWishlist(_course.id);
   }
 
   @override

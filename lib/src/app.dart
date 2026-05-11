@@ -19,7 +19,7 @@ class _AcademyAppState extends State<AcademyApp> {
   late final AcademyController _controller;
   bool _isReady = false;
   static const String _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
-  static const Duration _minimumSplashDuration = Duration(milliseconds: 1500);
+  static const Duration _minimumSplashDuration = Duration(milliseconds: 2200);
 
   @override
   void initState() {
@@ -35,10 +35,8 @@ class _AcademyAppState extends State<AcademyApp> {
   }
 
   Future<void> _bootstrap() async {
-    await Future.wait(<Future<void>>[
-      _controller.restoreSession(),
-      Future<void>.delayed(_minimumSplashDuration),
-    ]);
+    // Always start from login screen on fresh app launch.
+    await Future<void>.delayed(_minimumSplashDuration);
     if (!mounted) {
       return;
     }
@@ -98,14 +96,18 @@ class _StartupSplashScreen extends StatelessWidget {
         Theme.of(context).textTheme.displaySmall?.copyWith(
           color: const Color(0xFF2F3136),
           fontWeight: FontWeight.w600,
-          letterSpacing: -0.8,
+          letterSpacing: -0.6,
+          fontSize: 36,
         ) ??
         const TextStyle(
-          fontSize: 52,
+          fontSize: 36,
           color: Color(0xFF2F3136),
           fontWeight: FontWeight.w600,
-          letterSpacing: -0.8,
+          letterSpacing: -0.6,
         );
+
+    final double logoCircleSize =
+        MediaQuery.of(context).size.width < 420 ? 202 : 228;
 
     return Scaffold(
       body: DecoratedBox(
@@ -127,28 +129,27 @@ class _StartupSplashScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Container(
-                  width: 220,
-                  height: 220,
+                  width: logoCircleSize,
+                  height: logoCircleSize,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.7),
+                    color: const Color(0xFFF2F5F8),
                     shape: BoxShape.circle,
                     boxShadow: const <BoxShadow>[
                       BoxShadow(
-                        color: Color(0x1F000000),
+                        color: Color(0x12000000),
                         blurRadius: 18,
                         offset: Offset(0, 8),
                       ),
                     ],
                   ),
-                  child: const Padding(
-                    padding: EdgeInsets.all(36),
-                    child: Image(
-                      image: AssetImage('assets/logo.png'),
-                      fit: BoxFit.contain,
+                  child: Padding(
+                    padding: EdgeInsets.all(logoCircleSize * 0.1),
+                    child: ClipOval(
+                      child: Image.asset('assets/logo.png', fit: BoxFit.cover),
                     ),
                   ),
                 ),
-                const SizedBox(height: 52),
+                const SizedBox(height: 16),
                 Text('Academy', style: titleStyle),
               ],
             ),

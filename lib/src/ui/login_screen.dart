@@ -42,6 +42,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final double logoCircleSize =
+        MediaQuery.of(context).size.width < 420 ? 210 : 236;
+
     return Scaffold(
       backgroundColor: const Color(0xFFEFF2F5),
       body: SafeArea(
@@ -66,28 +69,30 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: <Widget>[
                           Center(
                             child: Container(
-                              width: 40,
-                              height: 40,
-                              decoration: const BoxDecoration(
+                              width: logoCircleSize,
+                              height: logoCircleSize,
+                              decoration: BoxDecoration(
+                                color: Colors.transparent,
                                 shape: BoxShape.circle,
                               ),
-                              child: ClipOval(
-                                child: Image.asset(
-                                  'assets/logo.png',
-                                  width: 36,
-                                  height: 36,
-                                  fit: BoxFit.cover,
+                              child: Padding(
+                                padding: EdgeInsets.all(logoCircleSize * 0.12),
+                                child: ClipOval(
+                                  child: Image.asset(
+                                    'assets/logo.png',
+                                    fit: BoxFit.cover,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 16),
                           const Center(
                             child: Text(
                               'Log in',
                               style: TextStyle(
-                                fontSize: 38,
-                                height: 0.9,
+                                fontSize: 36,
+                                height: 0.95,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),

@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../state/academy_controller.dart';
 import 'course_detail_screen.dart';
+import 'student_course_open_screen.dart';
+import 'student_edit_profile_screen.dart';
+import 'student_change_password_screen.dart';
+import 'student_delete_account_screen.dart';
 import 'bundle_detail_screen.dart';
 
 String _formatPrice(String? price) {
@@ -1991,6 +1995,13 @@ class _MyCoursesTab extends StatefulWidget {
 class _MyCoursesTabState extends State<_MyCoursesTab> {
   bool _showBundles = false;
 
+  Course? _bundleCourseTarget() {
+    if (widget.controller.courses.isEmpty) {
+      return null;
+    }
+    return widget.controller.courses.first;
+  }
+
   @override
   Widget build(BuildContext context) {
     final List<Course> enrolled = widget.controller.courses
@@ -2044,7 +2055,7 @@ class _MyCoursesTabState extends State<_MyCoursesTab> {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder:
-                          (BuildContext context) => CourseDetailScreen(
+                          (BuildContext context) => StudentCourseOpenScreen(
                             controller: widget.controller,
                             course: course,
                           ),
@@ -2134,51 +2145,69 @@ class _MyCoursesTabState extends State<_MyCoursesTab> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  final Course? targetCourse = _bundleCourseTarget();
+                  if (targetCourse == null) {
+                    return;
+                  }
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder:
+                          (BuildContext context) => StudentCourseOpenScreen(
+                            controller: widget.controller,
+                            course: targetCourse,
+                          ),
                     ),
-                    child: SizedBox(
-                      height: 130,
-                      width: double.infinity,
-                      child: Image.network(
-                        bundle.imageUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder:
-                            (_, __, ___) => Container(
-                              color: const Color(0xFFE5E7EB),
-                              child: const Icon(Icons.image),
-                            ),
+                  );
+                },
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(12),
+                      ),
+                      child: SizedBox(
+                        height: 130,
+                        width: double.infinity,
+                        child: Image.network(
+                          bundle.imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder:
+                              (_, __, ___) => Container(
+                                color: const Color(0xFFE5E7EB),
+                                child: const Icon(Icons.image),
+                              ),
+                        ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
-                    child: Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            bundle.title,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              bundle.title,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
-                        ),
-                        Text(
-                          _formatPrice(bundle.price),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                          Text(
+                            _formatPrice(bundle.price),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           }),
@@ -2369,51 +2398,226 @@ class _AllBundlesScreen extends StatelessWidget {
   }
 }
 
-class _WishlistTab extends StatelessWidget {
+class _WishlistTab extends StatefulWidget {
   const _WishlistTab({required this.controller});
 
   final AcademyController controller;
 
   @override
-  Widget build(BuildContext context) {
-    final List<Course> wishlist = controller.courses
-        .where((Course c) => controller.isWishlisted(c.id))
-        .toList(growable: false);
+  State<_WishlistTab> createState() => _WishlistTabState();
+}
 
-    if (wishlist.isEmpty) {
-      return const Center(child: Text('No courses in wishlist yet.'));
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-      itemCount: wishlist.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (BuildContext context, int index) {
-        final Course course = wishlist[index];
-        return Stack(
-          children: <Widget>[
-            _SearchResultCourseCard(course: course, controller: controller),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: Material(
-                color: const Color(0xFFF4F5F8),
-                borderRadius: BorderRadius.circular(20),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () => controller.toggleWishlist(course.id),
-                  child: const Padding(
-                    padding: EdgeInsets.all(6),
-                    child: Icon(
-                      Icons.favorite,
-                      color: Color(0xFFE25555),
-                      size: 18,
-                    ),
-                  ),
-                ),
+class _WishlistTabState extends State<_WishlistTab> {
+  Future<void> _showRemoveConfirmation(
+    BuildContext context,
+    Course course,
+  ) async {
+    final bool? shouldRemove = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          title: const Text('Notifying'),
+          content: const Text('Do you wish to remove this course?'),
+          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text(
+                'No',
+                style: TextStyle(color: Colors.redAccent),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text(
+                'Yes',
+                style: TextStyle(color: Color(0xFF4CAF50)),
               ),
             ),
           ],
+        );
+      },
+    );
+
+    if (shouldRemove == true && mounted) {
+      widget.controller.toggleWishlist(course.id);
+      debugPrint('Removed course from wishlist: ${course.title}');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Course> wishlist = widget.controller.courses
+        .where((Course c) => widget.controller.isWishlisted(c.id))
+        .toList(growable: false);
+
+    final Widget header = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Text(
+            'My Wishlist',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF111111),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${wishlist.length} saved course${wishlist.length == 1 ? '' : 's'}',
+            style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+          ),
+        ],
+      ),
+    );
+
+    if (wishlist.isEmpty) {
+      return ListView(
+        padding: EdgeInsets.zero,
+        children: <Widget>[
+          header,
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 18, 16, 24),
+            child: Center(child: Text('No courses in wishlist yet.')),
+          ),
+        ],
+      );
+    }
+
+    return ListView.separated(
+      padding: EdgeInsets.zero,
+      itemCount: wishlist.length + 1,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (BuildContext context, int index) {
+        if (index == 0) {
+          return header;
+        }
+
+        final Course course = wishlist[index - 1];
+        final String imageUrl =
+            course.imageUrl ??
+            'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=700&h=500&fit=crop';
+
+        return Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder:
+                      (BuildContext context) => CourseDetailScreen(
+                        controller: widget.controller,
+                        course: course,
+                      ),
+                ),
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 112,
+                      height: 84,
+                      child: Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder:
+                            (_, __, ___) => Container(
+                              color: const Color(0xFFE5E7EB),
+                              child: const Icon(
+                                Icons.image,
+                                color: Color(0xFF7B7B7B),
+                              ),
+                            ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          course.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF1F2937),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: <Widget>[
+                            ...List<Widget>.generate(
+                              5,
+                              (int i) => Icon(
+                                i < course.rating.round()
+                                    ? Icons.star
+                                    : Icons.star_border,
+                                color: const Color(0xFFF3C623),
+                                size: 14,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '(${course.rating.toStringAsFixed(1)})',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF6B7280),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed:
+                                () => _showRemoveConfirmation(context, course),
+                            icon: const Icon(
+                              Icons.close,
+                              size: 16,
+                              color: Color(0xFF9CA3AF),
+                            ),
+                            label: const Text(
+                              'Remove from wishlist',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF9CA3AF),
+                              ),
+                            ),
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              backgroundColor: const Color(0xFFF4F5F8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         );
       },
     );
@@ -2462,17 +2666,41 @@ class _AccountTab extends StatelessWidget {
         _AccountActionTile(
           icon: Icons.account_circle_outlined,
           title: 'Edit Profile',
-          onTap: () {},
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder:
+                    (BuildContext context) =>
+                        StudentEditProfileScreen(controller: controller),
+              ),
+            );
+          },
         ),
         _AccountActionTile(
           icon: Icons.key,
           title: 'Change Password',
-          onTap: () {},
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder:
+                    (BuildContext context) =>
+                        StudentChangePasswordScreen(controller: controller),
+              ),
+            );
+          },
         ),
         _AccountActionTile(
           icon: Icons.person_remove_alt_1_outlined,
           title: 'Delete Your Account',
-          onTap: () {},
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder:
+                    (BuildContext context) =>
+                        StudentDeleteAccountScreen(controller: controller),
+              ),
+            );
+          },
         ),
         _AccountActionTile(
           icon: Icons.logout,

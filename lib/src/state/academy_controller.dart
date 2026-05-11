@@ -20,6 +20,10 @@ class AcademyController extends ChangeNotifier {
   static const String _downloadedCourseIdsKey = 'academy.downloadedCourseIds';
   static const String _wishlistedCourseIdsKey = 'academy.wishlistedCourseIds';
   static const String _completedLessonIdsKey = 'academy.completedLessonIds';
+  static const String _biographyKey = 'academy.biography';
+  static const String _facebookLinkKey = 'academy.facebookLink';
+  static const String _twitterLinkKey = 'academy.twitterLink';
+  static const String _linkedinLinkKey = 'academy.linkedinLink';
 
   final AcademyApi _api;
 
@@ -75,6 +79,10 @@ class AcademyController extends ChangeNotifier {
       completedCourses: prefs.getInt(_completedCoursesKey) ?? 6,
       role: prefs.getString(_userRoleKey) ?? 'user',
       photoUrl: prefs.getString(_userPhotoUrlKey),
+      biography: prefs.getString(_biographyKey),
+      facebookLink: prefs.getString(_facebookLinkKey),
+      twitterLink: prefs.getString(_twitterLinkKey),
+      linkedinLink: prefs.getString(_linkedinLinkKey),
     );
 
     await _loadDashboard();
@@ -144,6 +152,10 @@ class AcademyController extends ChangeNotifier {
         completedCourses: user!.completedCourses,
         role: user!.role,
         photoUrl: photoUrl.trim().isEmpty ? null : photoUrl.trim(),
+        biography: user!.biography,
+        facebookLink: user!.facebookLink,
+        twitterLink: user!.twitterLink,
+        linkedinLink: user!.linkedinLink,
       );
       notifyListeners();
       await _persistState();
@@ -180,6 +192,55 @@ class AcademyController extends ChangeNotifier {
 
       // Mock backend flow: validation only.
       notifyListeners();
+    } catch (error) {
+      errorMessage = error.toString().replaceFirst('Exception: ', '');
+      rethrow;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> updateStudentProfile({
+    required String firstName,
+    required String lastName,
+    required String biography,
+    required String facebookLink,
+    required String twitterLink,
+    required String linkedinLink,
+    required String photoUrl,
+  }) async {
+    if (!isAuthenticated) {
+      throw Exception('You need to sign in before updating the profile.');
+    }
+
+    _setLoading(true);
+    try {
+      errorMessage = null;
+
+      final String fullName = <String>[
+        firstName.trim(),
+        lastName.trim(),
+      ].where((String value) => value.isNotEmpty).join(' ');
+
+      if (fullName.isEmpty) {
+        throw Exception('Name is required.');
+      }
+
+      user = UserProfile(
+        id: user!.id,
+        name: fullName,
+        email: user!.email,
+        learningHours: user!.learningHours,
+        completedCourses: user!.completedCourses,
+        role: user!.role,
+        photoUrl: photoUrl.trim().isEmpty ? null : photoUrl.trim(),
+        biography: biography.trim(),
+        facebookLink: facebookLink.trim(),
+        twitterLink: twitterLink.trim(),
+        linkedinLink: linkedinLink.trim(),
+      );
+      notifyListeners();
+      await _persistState();
     } catch (error) {
       errorMessage = error.toString().replaceFirst('Exception: ', '');
       rethrow;
@@ -546,6 +607,10 @@ class AcademyController extends ChangeNotifier {
       _completedLessonIds.toList(growable: false),
     );
     await prefs.setString(_userPhotoUrlKey, user!.photoUrl ?? '');
+    await prefs.setString(_biographyKey, user!.biography ?? '');
+    await prefs.setString(_facebookLinkKey, user!.facebookLink ?? '');
+    await prefs.setString(_twitterLinkKey, user!.twitterLink ?? '');
+    await prefs.setString(_linkedinLinkKey, user!.linkedinLink ?? '');
   }
 
   Future<void> _clearPersistedState() async {
@@ -561,5 +626,9 @@ class AcademyController extends ChangeNotifier {
     await prefs.remove(_wishlistedCourseIdsKey);
     await prefs.remove(_completedLessonIdsKey);
     await prefs.remove(_userPhotoUrlKey);
+    await prefs.remove(_biographyKey);
+    await prefs.remove(_facebookLinkKey);
+    await prefs.remove(_twitterLinkKey);
+    await prefs.remove(_linkedinLinkKey);
   }
 }
