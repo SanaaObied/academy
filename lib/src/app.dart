@@ -4,6 +4,7 @@ import 'data/academy_api.dart';
 import 'data/mock_academy_api.dart';
 import 'data/remote_academy_api.dart';
 import 'state/academy_controller.dart';
+import 'ui/theme/admin_dashboard_theme.dart';
 import 'ui/admin_dashboard.dart';
 import 'ui/home_screen.dart';
 import 'ui/login_screen.dart';
@@ -57,6 +58,11 @@ class _AcademyAppState extends State<AcademyApp> {
     final ThemeData theme = ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
       useMaterial3: true,
+      extensions: <ThemeExtension<dynamic>>[
+        AdminDashboardTheme.fromColorScheme(
+          ColorScheme.fromSeed(seedColor: Colors.indigo),
+        ),
+      ],
     );
 
     if (!_isReady) {
@@ -68,22 +74,54 @@ class _AcademyAppState extends State<AcademyApp> {
       );
     }
 
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (BuildContext context, Widget? child) {
-        return MaterialApp(
-          debugShowCheckedModeBanner: false,
-          title: 'Academy',
-          theme: theme,
-          home:
-              !_controller.isAuthenticated
-                  ? LoginScreen(controller: _controller)
-                  : _controller.isAdmin
-                  ? AdminDashboard(controller: _controller)
-                  : HomeScreen(controller: _controller),
-        );
-      },
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Academy',
+      theme: theme,
+      home: _AuthGate(controller: _controller),
     );
+  }
+}
+
+class _AuthGate extends StatefulWidget {
+  const _AuthGate({required this.controller});
+
+  final AcademyController controller;
+
+  @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  late final AcademyController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = widget.controller;
+    controller.addListener(_onControllerChanged);
+  }
+
+  @override
+  void dispose() {
+    controller.removeListener(_onControllerChanged);
+    super.dispose();
+  }
+
+  void _onControllerChanged() {
+    // Only rebuild this small gate when auth/admin state changes.
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!controller.isAuthenticated) {
+      return LoginScreen(controller: controller);
+    }
+    if (controller.isAdmin) {
+      return AdminDashboard(controller: controller);
+    }
+    return HomeScreen(controller: controller);
   }
 }
 

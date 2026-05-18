@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'theme/admin_dashboard_theme.dart';
 
 import '../models/models.dart';
 import '../state/academy_controller.dart';
@@ -189,6 +190,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
       animation: widget.controller,
       builder: (BuildContext context, Widget? child) {
         final List<Course> courses = widget.controller.courses;
+        final AdminDashboardTheme ds = context.adminDashTheme;
 
         // Show loading state if controller is loading or courses are empty and still loading
         if (widget.controller.isLoading && courses.isEmpty) {
@@ -238,7 +240,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                 .length;
 
         return Scaffold(
-          backgroundColor: const Color(0xFFF4F6FB),
+          backgroundColor: ds.scaffoldBackground,
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
@@ -264,7 +266,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                 ),
                                 label: const Text('Dashboard'),
                                 style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFF1F2937),
+                                  foregroundColor: ds.titleText,
                                 ),
                               ),
                               TextButton.icon(
@@ -275,7 +277,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                 ),
                                 label: const Text('Manage courses'),
                                 style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFF1F2937),
+                                  foregroundColor: ds.titleText,
                                 ),
                               ),
                               OutlinedButton.icon(
@@ -283,10 +285,8 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                 icon: const Icon(Icons.add, size: 16),
                                 label: const Text('+ Add new course'),
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFF6E7CFB),
-                                  side: const BorderSide(
-                                    color: Color(0xFF6E7CFB),
-                                  ),
+                                  foregroundColor: ds.primaryAccent,
+                                  side: BorderSide(color: ds.primaryAccent),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(18),
                                   ),
@@ -320,7 +320,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                           icon: const Icon(Icons.dashboard_outlined, size: 16),
                           label: const Text('Dashboard'),
                           style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFF1F2937),
+                            foregroundColor: ds.titleText,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -329,18 +329,18 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                           icon: const Icon(Icons.menu_book_outlined, size: 16),
                           label: const Text('Manage courses'),
                           style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFF1F2937),
+                            foregroundColor: ds.titleText,
                           ),
                         ),
                         const SizedBox(width: 10),
                         const Icon(Icons.grid_view_rounded, size: 18),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           'Courses',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF1F2937),
+                            color: ds.titleText,
                           ),
                         ),
                         const Spacer(),
@@ -349,8 +349,8 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                           icon: const Icon(Icons.add, size: 16),
                           label: const Text('+ Add new course'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF6E7CFB),
-                            side: const BorderSide(color: Color(0xFF6E7CFB)),
+                            foregroundColor: ds.primaryAccent,
+                            side: BorderSide(color: ds.primaryAccent),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(18),
                             ),
@@ -411,20 +411,20 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                 Container(
                   padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: const Color(0xFFE7EBF2)),
+                    color: Theme.of(context).colorScheme.surface,
+                    border: Border.all(color: ds.panelBorder),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(14, 16, 14, 8),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
                         child: Text(
                           'COURSE LIST',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF1F2937),
+                            color: ds.titleText,
                           ),
                         ),
                       ),
@@ -482,7 +482,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                               child: ElevatedButton(
                                 onPressed: _applyFilters,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF6E7CFB),
+                                  backgroundColor: ds.primaryAccent,
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(4),
@@ -518,9 +518,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                       ),
                                       label: const Text('Export as CSV'),
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(
-                                          0xFF6B7280,
-                                        ),
+                                        backgroundColor: ds.mutedText,
                                         foregroundColor: Colors.white,
                                         shape: RoundedRectangleBorder(
                                           borderRadius: BorderRadius.circular(
@@ -573,15 +571,15 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                                     vertical: 6,
                                                   ),
                                               border: OutlineInputBorder(
-                                                borderSide: const BorderSide(
-                                                  color: Color(0xFFE2E8F0),
+                                                borderSide: BorderSide(
+                                                  color: ds.panelBorder,
                                                 ),
                                                 borderRadius:
                                                     BorderRadius.circular(4),
                                               ),
                                               enabledBorder: OutlineInputBorder(
-                                                borderSide: const BorderSide(
-                                                  color: Color(0xFFE2E8F0),
+                                                borderSide: BorderSide(
+                                                  color: ds.panelBorder,
                                                 ),
                                                 borderRadius:
                                                     BorderRadius.circular(4),
@@ -607,7 +605,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                   ),
                                   label: const Text('Export as CSV'),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF6B7280),
+                                    backgroundColor: ds.mutedText,
                                     foregroundColor: Colors.white,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(4),
@@ -619,11 +617,11 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                const Text(
+                                Text(
                                   'Search:',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Color(0xFF344054),
+                                    color: ds.bodyText,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -681,7 +679,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                 Icon(
                                   Icons.school_outlined,
                                   size: 56,
-                                  color: Color(0xFFCBD5E1),
+                                  color: ds.mutedText,
                                 ),
                                 const SizedBox(height: 12),
                                 const Text(
@@ -694,9 +692,9 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                 const SizedBox(height: 6),
                                 Text(
                                   'Try adjusting your search or filters',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
-                                    color: Color(0xFF4F5E72),
+                                    color: ds.bodyText,
                                   ),
                                 ),
                               ],
@@ -718,19 +716,18 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                 dividerThickness: 0.8,
                                 showBottomBorder: true,
                                 showCheckboxColumn: false,
-                                headingTextStyle: const TextStyle(
+                                headingTextStyle: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF344054),
+                                  color: ds.bodyText,
                                 ),
-                                dataTextStyle: const TextStyle(
+                                dataTextStyle: TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFF111827),
+                                  color: ds.titleText,
                                 ),
-                                headingRowColor:
-                                    const WidgetStatePropertyAll<Color>(
-                                      Color(0xFFF9FAFB),
-                                    ),
+                                headingRowColor: WidgetStatePropertyAll<Color>(
+                                  ds.quickActionBackground,
+                                ),
                                 columns: const <DataColumn>[
                                   DataColumn(label: Text('#')),
                                   DataColumn(label: Text('Title')),
@@ -761,8 +758,10 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                       return DataRow(
                                         color: WidgetStatePropertyAll<Color>(
                                           index.isEven
-                                              ? const Color(0xFFF9FAFB)
-                                              : Colors.white,
+                                              ? ds.quickActionBackground
+                                              : Theme.of(
+                                                context,
+                                              ).colorScheme.surface,
                                         ),
                                         cells: <DataCell>[
                                           DataCell(Text('${index + 1}')),
@@ -800,10 +799,8 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                                   children: <Widget>[
                                                     Text(
                                                       course.title,
-                                                      style: const TextStyle(
-                                                        color: Color(
-                                                          0xFF6E7CFB,
-                                                        ),
+                                                      style: TextStyle(
+                                                        color: ds.primaryAccent,
                                                         fontWeight:
                                                             FontWeight.w600,
                                                       ),
@@ -811,11 +808,9 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                                     const SizedBox(height: 4),
                                                     Text(
                                                       'Instructor: ${course.instructor}',
-                                                      style: const TextStyle(
+                                                      style: TextStyle(
                                                         fontSize: 11,
-                                                        color: Color(
-                                                          0xFF9CA3AF,
-                                                        ),
+                                                        color: ds.mutedText,
                                                       ),
                                                     ),
                                                   ],
@@ -831,15 +826,15 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                                     vertical: 4,
                                                   ),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFFE5E7EB),
+                                                color: ds.quickActionBackground,
                                                 borderRadius:
                                                     BorderRadius.circular(4),
                                               ),
                                               child: Text(
                                                 course.category,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 11,
-                                                  color: Color(0xFF374151),
+                                                  color: ds.titleText,
                                                 ),
                                               ),
                                             ),
@@ -867,24 +862,22 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                           DataCell(
                                             _Badge(
                                               text: status,
-                                              backgroundColor: switch (status) {
-                                                'Upcoming' => const Color(
-                                                  0xFFFDE68A,
-                                                ),
-                                                'Pending' => const Color(
-                                                  0xFFFBCFE8,
-                                                ),
-                                                _ => const Color(0xFFA7F3D0),
-                                              },
-                                              textColor: switch (status) {
-                                                'Upcoming' => const Color(
-                                                  0xFF92400E,
-                                                ),
-                                                'Pending' => const Color(
-                                                  0xFF9D174D,
-                                                ),
-                                                _ => const Color(0xFF065F46),
-                                              },
+                                              backgroundColor:
+                                                  (status == 'Upcoming')
+                                                      ? ds.warningAccent
+                                                          .withValues(
+                                                            alpha: 0.18,
+                                                          )
+                                                      : (status == 'Pending')
+                                                      ? ds.dangerAccent
+                                                          .withValues(
+                                                            alpha: 0.12,
+                                                          )
+                                                      : ds.successAccent
+                                                          .withValues(
+                                                            alpha: 0.12,
+                                                          ),
+                                              textColor: ds.titleText,
                                             ),
                                           ),
                                           DataCell(
@@ -902,9 +895,9 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                                 ),
                                                 Text(
                                                   '(Lifetime)',
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 11,
-                                                    color: Color(0xFF9CA3AF),
+                                                    color: ds.mutedText,
                                                   ),
                                                 ),
                                               ],
@@ -912,10 +905,10 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                           ),
                                           DataCell(
                                             PopupMenuButton<String>(
-                                              icon: const Icon(
+                                              icon: Icon(
                                                 Icons.more_horiz,
                                                 size: 18,
-                                                color: Color(0xFF6E7CFB),
+                                                color: ds.primaryAccent,
                                               ),
                                               itemBuilder:
                                                   (BuildContext context) =>
@@ -966,9 +959,9 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                         final int end = shown;
                                         return Text(
                                           'Showing $start–$end of $total',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12,
-                                            color: Color(0xFF4F5E72),
+                                            color: ds.bodyText,
                                           ),
                                         );
                                       },
@@ -979,10 +972,10 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                         SizedBox(
                                           width: 40,
                                           height: 40,
-                                          child: const Center(
+                                          child: Center(
                                             child: Icon(
                                               Icons.chevron_left_outlined,
-                                              color: Color(0xFFCBD5E1),
+                                              color: ds.mutedText,
                                             ),
                                           ),
                                         ),
@@ -990,10 +983,10 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                         SizedBox(
                                           width: 40,
                                           height: 40,
-                                          child: const Center(
+                                          child: Center(
                                             child: Icon(
                                               Icons.chevron_right_outlined,
-                                              color: Color(0xFFCBD5E1),
+                                              color: ds.mutedText,
                                             ),
                                           ),
                                         ),

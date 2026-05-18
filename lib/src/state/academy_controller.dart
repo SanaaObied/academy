@@ -5,9 +5,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/academy_api.dart';
 import '../models/models.dart';
+import 'subcontrollers.dart';
 
 class AcademyController extends ChangeNotifier {
-  AcademyController({required AcademyApi api}) : _api = api;
+  AcademyController({required AcademyApi api}) : _api = api {
+    studentController = StudentController(this);
+    courseController = CourseController(this);
+    adminActions = AdminActions(this);
+  }
+
+  // Domain-specific facades to keep UI code focused on rendering and intent.
+  late final StudentController studentController;
+  late final CourseController courseController;
+  late final AdminActions adminActions;
 
   static const String _userIdKey = 'academy.userId';
   static const String _userNameKey = 'academy.userName';

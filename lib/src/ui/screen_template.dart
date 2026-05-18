@@ -2,8 +2,7 @@
 // Replace: ScreenNameScreen, _ScreenNameScreenState, with actual names
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../state/academy_controller.dart';
+import 'theme/admin_dashboard_theme.dart';
 
 class ScreenNameScreen extends StatefulWidget {
   const ScreenNameScreen({super.key});
@@ -30,60 +29,18 @@ class _ScreenNameScreenState extends State<ScreenNameScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AcademyController>(
-      builder: (context, controller, child) {
-        // Handle loading state
-        if (controller.isLoading) {
-          return Scaffold(
-            appBar: AppBar(title: const Text('Screen Title')),
-            body: const Center(child: CircularProgressIndicator()),
-          );
-        }
-
-        // Handle error state
-        if (controller.errorMessage != null) {
-          return Scaffold(
-            appBar: AppBar(title: const Text('Screen Title')),
-            body: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                  const SizedBox(height: 16),
-                  Text(
-                    controller.errorMessage!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: _loadData,
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-
-        // Build the main UI
-        return Scaffold(
-          appBar: AppBar(
-            title: const Text('Screen Title'),
-            backgroundColor: const Color(0xFF213044),
-            foregroundColor: Colors.white,
-          ),
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: <Widget>[
-                // Add content widgets here
-                const Text('Content goes here'),
-              ],
-            ),
-          ),
-        );
-      },
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Screen Title'),
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: <Widget>[const Text('Content goes here')],
+        ),
+      ),
     );
   }
 }
@@ -128,21 +85,27 @@ class EmptyStateWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AdminDashboardTheme ds = context.adminDashTheme;
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          Icon(icon, size: 64, color: Colors.grey[400]),
+          Icon(icon, size: 64, color: ds.mutedText),
           const SizedBox(height: 16),
           Text(
             title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: ds.titleText,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+            style: TextStyle(fontSize: 14, color: ds.bodyText),
           ),
           if (actionLabel != null && onAction != null) ...<Widget>[
             const SizedBox(height: 24),
@@ -162,15 +125,21 @@ class ErrorWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AdminDashboardTheme ds = context.adminDashTheme;
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
-          const Icon(Icons.error_outline, size: 64, color: Colors.red),
+          Icon(Icons.error_outline, size: 64, color: ds.dangerAccent),
           const SizedBox(height: 16),
           Text(
             'Error',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: ds.titleText,
+            ),
           ),
           const SizedBox(height: 8),
           Padding(
@@ -178,7 +147,7 @@ class ErrorWidget extends StatelessWidget {
             child: Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+              style: TextStyle(fontSize: 14, color: ds.bodyText),
             ),
           ),
           if (onRetry != null) ...<Widget>[
@@ -217,7 +186,7 @@ class StatCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(icon, size: 32, color: const Color(0xFF6E7CFB)),
+              Icon(icon, size: 32, color: context.adminDashTheme.primaryAccent),
               const SizedBox(height: 12),
               Text(
                 value,
@@ -229,7 +198,10 @@ class StatCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 label,
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: context.adminDashTheme.mutedText,
+                ),
               ),
             ],
           ),
@@ -312,7 +284,7 @@ class Panel extends StatelessWidget {
     return Container(
       height: height,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(8),
         boxShadow: const <BoxShadow>[
           BoxShadow(
@@ -362,12 +334,14 @@ class ActionButton extends StatelessWidget {
       onPressed: isLoading ? null : onPressed,
       child:
           isLoading
-              ? const SizedBox(
+              ? SizedBox(
                 height: 16,
                 width: 16,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    Theme.of(context).colorScheme.onPrimary,
+                  ),
                 ),
               )
               : Text(label),
